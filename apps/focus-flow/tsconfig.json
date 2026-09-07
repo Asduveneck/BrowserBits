@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["chrome", "vite/client", "node"],
+    // focus-flow was not written to satisfy noUnusedLocals/noUnusedParameters
+    // (e.g. explicit `import React` for JSX, prefixed params). Overriding here
+    // rather than modifying source keeps the migration minimal.
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["src", "vite.config.ts"]
+}

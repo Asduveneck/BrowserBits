@@ -1,0 +1,935 @@
+/* src/App.css */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@700;800&display=swap');
+
+:root {
+  --bg: #0f0f11;
+  --surface: #18181c;
+  --surface2: #1e1e24;
+  --border: #2a2a30;
+  --border2: #3a3a44;
+  --accent: #4895ef;
+  --accent-green: #52b788;
+  --accent-red: #e05252;
+  --text: #e8e8f0;
+  --muted: #6b6b7a;
+  --muted2: #3d3d48;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── App shell ───────────────────────────────────────────────────────────── */
+.app {
+  width: 360px;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 0;
+  margin-bottom: 14px;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  background: linear-gradient(135deg, #e05252 0%, #4895ef 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tab-bar {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.tab-btn {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+
+.app-body {
+  flex: 1;
+}
+
+/* ── Panel ───────────────────────────────────────────────────────────────── */
+.panel {
+  padding: 0 18px 18px;
+}
+
+/* ── Mode tabs ───────────────────────────────────────────────────────────── */
+.mode-tabs {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+  margin-bottom: 18px;
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mode-tab.active.work {
+  background: rgba(224, 82, 82, 0.15);
+  border-color: rgba(224, 82, 82, 0.3);
+  color: #e05252;
+}
+.mode-tab.active.short_break {
+  background: rgba(82, 183, 136, 0.15);
+  border-color: rgba(82, 183, 136, 0.3);
+  color: #52b788;
+}
+.mode-tab.active.long_break {
+  background: rgba(72, 149, 239, 0.15);
+  border-color: rgba(72, 149, 239, 0.3);
+  color: #4895ef;
+}
+
+/* ── Ring ────────────────────────────────────────────────────────────────── */
+.ring-wrap {
+  position: relative;
+  width: 192px;
+  height: 192px;
+  margin: 0 auto 20px;
+}
+
+.ring-svg {
+  width: 192px;
+  height: 192px;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: var(--surface2);
+  stroke-width: 7;
+}
+
+.ring-fg {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 553;
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 0.95s linear,
+    stroke 0.3s;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.timer-digits {
+  font-family: 'Syne', sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.timer-mode-lbl {
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ctrl-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.ctrl-btn:hover {
+  background: var(--surface2);
+  border-color: var(--border2);
+  transform: scale(1.05);
+}
+.ctrl-btn:active {
+  transform: scale(0.96);
+}
+
+.ctrl-btn.primary {
+  width: 58px;
+  height: 58px;
+  font-size: 20px;
+  border-color: transparent;
+  color: white;
+}
+
+.ctrl-btn.primary:hover {
+  filter: brightness(1.15);
+}
+
+/* ── Session dots ────────────────────────────────────────────────────────── */
+.session-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.session-dots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.session-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted2);
+  transition: all 0.2s;
+}
+
+.session-dot.long-marker {
+  border-style: dashed;
+}
+
+/* ── Section / chips ─────────────────────────────────────────────────────── */
+.section {
+  margin-bottom: 14px;
+}
+
+.section-lbl {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip {
+  padding: 4px 11px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--border2);
+  color: var(--text);
+}
+.chip.selected {
+  color: inherit;
+}
+.chip.dashed {
+  border-style: dashed;
+}
+.chip.removable {
+  padding-right: 20px;
+}
+
+.chip-rm {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.chip-rm:hover {
+  opacity: 1;
+}
+
+.chip-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chip-input {
+  width: 54px;
+  padding: 4px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  outline: none;
+}
+
+.chip-input:focus {
+  border-color: var(--accent);
+}
+.chip-input::placeholder {
+  color: var(--muted);
+}
+
+.add-btn {
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+/* ── Long break row ──────────────────────────────────────────────────────── */
+.long-break-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.toggle-lbl {
+  font-size: 12px;
+  color: var(--text);
+}
+.toggle-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.toggle-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sel {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 3px 6px;
+  outline: none;
+  cursor: pointer;
+}
+.sel:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.toggle-sw {
+  width: 32px;
+  height: 18px;
+  background: var(--muted2);
+  border-radius: 9px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle-sw.on {
+  background: var(--accent-green);
+}
+.toggle-sw::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.2s;
+}
+.toggle-sw.on::after {
+  transform: translateX(14px);
+}
+
+/* ── Task panel ──────────────────────────────────────────────────────────── */
+.task-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.task-stats {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.task-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+.icon-btn.danger:hover {
+  color: var(--accent-red);
+  border-color: var(--accent-red);
+}
+
+.progress-wrap {
+  height: 3px;
+  background: var(--surface2);
+  border-radius: 2px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--accent-green);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* ── Import panel ────────────────────────────────────────────────────────── */
+.import-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.import-lbl {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.import-area {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 8px 10px;
+  resize: vertical;
+  outline: none;
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+.import-area:focus {
+  border-color: var(--accent);
+}
+.import-area::placeholder {
+  color: var(--muted);
+}
+
+.import-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.import-btn {
+  flex: 1;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.import-btn:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+.import-btn.primary {
+  background: rgba(72, 149, 239, 0.15);
+  border-color: rgba(72, 149, 239, 0.4);
+  color: var(--accent);
+}
+.import-btn.primary:hover {
+  background: rgba(72, 149, 239, 0.25);
+}
+
+/* ── Task list ───────────────────────────────────────────────────────────── */
+.task-list {
+  max-height: 370px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.task-list::-webkit-scrollbar {
+  width: 3px;
+}
+.task-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.task-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 10px;
+  border-radius: 5px;
+  position: relative;
+  transition: background 0.1s;
+  min-height: 32px;
+}
+.task-item:hover {
+  background: var(--surface);
+}
+
+.depth-bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 1.5px;
+  background: var(--muted2);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.task-check {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--muted2);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  padding: 0;
+}
+
+.task-item.checked .task-check {
+  background: var(--accent-green);
+  border-color: var(--accent-green);
+}
+
+.check-mark {
+  color: white;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.task-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  caret-color: var(--accent);
+  min-width: 0;
+}
+.task-input::placeholder {
+  color: var(--muted2);
+}
+
+.task-item.checked .task-input {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--muted2);
+}
+
+/* ── Keyboard hints ──────────────────────────────────────────────────────── */
+.task-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 9.5px;
+  color: var(--muted2);
+  padding: 0 2px;
+}
+
+/* ── Detach button ───────────────────────────────────────────────────────── */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detach-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.detach-btn:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+
+/* ── Pinned task banner ──────────────────────────────────────────────────── */
+.pinned-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 18px 12px;
+  padding: 8px 10px;
+  background: rgba(72, 149, 239, 0.08);
+  border: 1px solid rgba(72, 149, 239, 0.25);
+  border-radius: 7px;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.pinned-icon {
+  color: var(--accent);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.pinned-text {
+  flex: 1;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+.pinned-clear {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 2px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.pinned-clear:hover {
+  color: var(--text);
+}
+
+/* ── Drag handle ─────────────────────────────────────────────────────────── */
+.drag-handle {
+  color: var(--muted2);
+  font-size: 12px;
+  cursor: grab;
+  padding: 0 4px 0 0;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+  user-select: none;
+  line-height: 1;
+}
+.task-item:hover .drag-handle {
+  opacity: 1;
+}
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+/* ── Dragging state ──────────────────────────────────────────────────────── */
+.task-item.dragging {
+  opacity: 0.3;
+}
+
+/* ── Drop indicator line ─────────────────────────────────────────────────── */
+.drop-line {
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  margin: 1px 10px;
+  pointer-events: none;
+}
+
+/* ── Pin button ──────────────────────────────────────────────────────────── */
+.pin-btn {
+  background: none;
+  border: none;
+  color: var(--muted2);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 2px;
+  opacity: 0;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.task-item:hover .pin-btn {
+  opacity: 1;
+}
+.pin-btn.active {
+  color: var(--accent);
+  opacity: 1;
+}
+.pin-btn:hover {
+  color: var(--accent);
+}
+
+/* ── Pinned task row highlight ───────────────────────────────────────────── */
+.task-item.pinned {
+  background: rgba(72, 149, 239, 0.05);
+  border-radius: 5px;
+}
+
+/* ── Mini-timer bar (tasks tab) ──────────────────────────────────────────── */
+.mini-timer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 18px 10px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.mini-timer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mini-timer-time {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.mini-timer-mode {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  flex: 1;
+}
+
+.mini-timer-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.mini-timer-btn:hover {
+  filter: brightness(1.3);
+}
+
+/* ── Task preview strip (timer tab) ─────────────────────────────────────── */
+.task-preview {
+  margin: 0 18px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.task-preview-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: none;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+.task-preview-toggle:hover {
+  background: var(--surface2);
+}
+
+.task-preview-count {
+  font-size: 10px;
+  color: var(--muted);
+  flex: 1;
+}
+
+.task-preview-chevron {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.task-preview-list {
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+.task-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  min-height: 28px;
+  transition: background 0.1s;
+}
+.task-preview-item:hover {
+  background: var(--surface);
+}
+
+.task-preview-text {
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.task-preview-item.checked .task-preview-text {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--muted2);
+}
+
+.task-preview-empty {
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.task-preview-more {
+  width: 100%;
+  padding: 5px 12px;
+  background: none;
+  border: none;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s;
+}
+.task-preview-more:hover {
+  color: var(--accent);
+}
