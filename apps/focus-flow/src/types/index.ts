@@ -2,10 +2,13 @@
 
 export type TimerMode = 'work' | 'short_break' | 'long_break'
 
+export type NotificationSetting = 'off' | 'quiet' | 'sound'
+export type CompletionBehavior = 'stop' | 'add-five' | 'overtime'
+
 export interface TimerState {
   running: boolean
   mode: TimerMode
-  remaining: number // seconds
+  remaining: number // seconds; negative when in overtime
   total: number // seconds
   sessionsCompleted: number
   workDuration: number // seconds
@@ -14,6 +17,8 @@ export interface TimerState {
   longBreakAfter: number
   longBreakEnabled: boolean
   customDurations: number[] // minutes
+  notificationSetting: NotificationSetting
+  completionBehavior: CompletionBehavior
 }
 
 export interface Task {
@@ -36,4 +41,6 @@ export type BgMessage =
 export type BgResponse = { state: TimerState } | { windowId: number | null }
 
 export type BgPush =
-  { type: 'TICK'; state: TimerState } | { type: 'SESSION_CHANGE'; state: TimerState }
+  | { type: 'TICK'; state: TimerState }
+  | { type: 'SESSION_CHANGE'; state: TimerState }
+  | { type: 'SESSION_COMPLETE'; state: TimerState }

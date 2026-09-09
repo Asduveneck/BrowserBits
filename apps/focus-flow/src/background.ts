@@ -1,5 +1,6 @@
 // background.ts  (compiled to background.js)
 import type { TimerState, BgMessage, TimerMode } from './types'
+import { applyTick, applySessionEnd } from './timer-logic'
 
 const DEFAULT_STATE: TimerState = {
   running: false,
@@ -13,6 +14,15 @@ const DEFAULT_STATE: TimerState = {
   longBreakAfter: 5,
   longBreakEnabled: true,
   customDurations: [],
+  notificationSetting: 'quiet',
+  completionBehavior: 'stop',
+}
+
+type DurationKey = 'workDuration' | 'shortBreakDuration' | 'longBreakDuration'
+const DURATION_KEY_FOR_MODE: Record<TimerMode, DurationKey> = {
+  work: 'workDuration',
+  short_break: 'shortBreakDuration',
+  long_break: 'longBreakDuration',
 }
 
 let state: TimerState = { ...DEFAULT_STATE }
@@ -56,19 +66,28 @@ function updateBadge() {
     chrome.action.setBadgeText({ text: '' })
     return
   }
-  const m = Math.floor(state.remaining / 60)
-  const s = state.remaining % 60
-  chrome.action.setBadgeText({ text: m > 0 ? `${m}m` : `${s}s` })
+
   const colors: Record<TimerMode, string> = {
     work: '#e05252',
     short_break: '#52b788',
     long_break: '#4895ef',
   }
   chrome.action.setBadgeBackgroundColor({ color: colors[state.mode] })
+
+  if (state.remaining < 0) {
+    // Overtime — show "+" to signal the session has overrun
+    chrome.action.setBadgeText({ text: '+' })
+    return
+  }
+
+  const m = Math.floor(state.remaining / 60)
+  const s = state.remaining % 60
+  chrome.action.setBadgeText({ text: m > 0 ? `${m}m` : `${s}s` })
 }
 
 // ── Notifications ────────────────────────────────────────────────────────────
-function notify(title: string, message: string) {
+function maybeNotify(title: string, message: string) {
+  if (state.notificationSetting === 'off') return
   chrome.notifications.create(`ff-${Date.now()}`, {
     type: 'basic',
     iconUrl: 'icons/icon48.png',
@@ -83,10 +102,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== 'timerTick') return
   if (!state.running) return
 
-  state.remaining = Math.max(0, state.remaining - 1)
+  const { next, sessionEnded } = applyTick(state)
+  state = next
   updateBadge()
 
-  if (state.remaining === 0) {
+  if (sessionEnded) {
     handleSessionEnd()
   } else {
     saveState()
@@ -95,31 +115,25 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 })
 
 function handleSessionEnd() {
-  state.running = false
-  chrome.alarms.clear('timerTick')
+  const isWork = state.mode === 'work'
 
-  if (state.mode === 'work') {
-    state.sessionsCompleted += 1
-    const isLongBreak =
-      state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
-    if (isLongBreak) {
-      state.mode = 'long_break'
-      state.total = state.longBreakDuration
-      notify('Session complete! 🎉', 'Time for a long break — you earned it.')
-    } else {
-      state.mode = 'short_break'
-      state.total = state.shortBreakDuration
-      notify('Session complete! ✅', 'Take a short break.')
-    }
+  // Notify first (before state mutates so notificationSetting is still readable)
+  if (isWork) {
+    maybeNotify('Focus session complete!', "Great work. Take a break when you're ready.")
   } else {
-    state.mode = 'work'
-    state.total = state.workDuration
-    notify('Break over! 🔔', 'Ready for the next focus session?')
+    maybeNotify('Break over!', 'Ready for the next focus session?')
   }
 
-  state.remaining = state.total
+  state = applySessionEnd(state)
+
+  // If timer stopped, clear the alarm
+  if (!state.running) {
+    chrome.alarms.clear('timerTick')
+  }
+
   saveState()
-  broadcast({ type: 'SESSION_CHANGE', state: { ...state } })
+  // SESSION_COMPLETE signals a natural session end (not a skip or manual change)
+  broadcast({ type: 'SESSION_COMPLETE', state: { ...state } })
   updateBadge()
 }
 
@@ -174,7 +188,16 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
     case 'RESET':
       state.running = false
       chrome.alarms.clear('timerTick')
-      state.remaining = state.total
+      if (state.mode === 'work' && state.remaining <= 0) {
+        // Overtime reset — queue the correct break (paused) based on sessions already completed
+        const isLong =
+          state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
+        state.mode = isLong ? 'long_break' : 'short_break'
+        state.total = isLong ? state.longBreakDuration : state.shortBreakDuration
+        state.remaining = state.total
+      } else {
+        state.remaining = state.total
+      }
       updateBadge()
       saveState()
       sendResponse({ state: { ...state } })
@@ -197,21 +220,26 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
       updateBadge()
       saveState()
       sendResponse({ state: { ...state } })
+      broadcast({ type: 'SESSION_CHANGE', state: { ...state } })
       break
     }
 
     case 'SET_TIMER': {
       const prev = { ...state }
       Object.assign(state, msg.payload)
+
+      // If the duration for the currently active (paused) phase changed,
+      // resync the countdown to reflect it immediately.
+      const activeDurationKey = DURATION_KEY_FOR_MODE[state.mode]
       if (
-        msg.payload.workDuration &&
-        prev.workDuration !== msg.payload.workDuration &&
-        state.mode === 'work' &&
-        !state.running
+        !state.running &&
+        activeDurationKey in msg.payload &&
+        prev[activeDurationKey] !== state[activeDurationKey]
       ) {
-        state.remaining = state.workDuration
-        state.total = state.workDuration
+        state.remaining = state[activeDurationKey]
+        state.total = state[activeDurationKey]
       }
+
       saveState()
       sendResponse({ state: { ...state } })
       break

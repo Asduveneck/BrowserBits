@@ -1,0 +1,104 @@
+// src/Panel/SettingsPanel.tsx
+import { useTimer } from '../hooks/useTimer'
+import { NOTIFICATION_LABELS, COMPLETION_LABELS } from '../lib/timerDisplay'
+import SettingRow from '../components/SettingRow'
+import type { NotificationSetting, CompletionBehavior } from '../types'
+
+const SHORT_BREAK_DURATIONS = [5, 10, 15, 20]
+const LONG_BREAK_DURATIONS = [10, 15, 20, 25, 30, 45]
+
+interface Props {
+  hook: ReturnType<typeof useTimer>
+}
+
+export default function SettingsPanel({ hook }: Props) {
+  const { state, setTimer } = hook
+
+  return (
+    <div className="panel">
+      <SettingRow label="Long break" sub={`after ${state.longBreakAfter} sessions`}>
+        <select
+          className="sel"
+          value={state.longBreakAfter}
+          onChange={(e) => setTimer({ longBreakAfter: parseInt(e.target.value) })}
+          disabled={!state.longBreakEnabled}
+        >
+          {[3, 4, 5, 6, 7].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <div
+          className={`toggle-sw${state.longBreakEnabled ? ' on' : ''}`}
+          onClick={() => setTimer({ longBreakEnabled: !state.longBreakEnabled })}
+        />
+      </SettingRow>
+
+      <SettingRow label="Short break duration" sub="length of a short break">
+        <select
+          className="sel"
+          value={Math.round(state.shortBreakDuration / 60)}
+          onChange={(e) => setTimer({ shortBreakDuration: parseInt(e.target.value) * 60 })}
+        >
+          {SHORT_BREAK_DURATIONS.map((min) => (
+            <option key={min} value={min}>
+              {min} min
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+
+      <SettingRow label="Long break duration" sub="length of a long break">
+        <select
+          className="sel"
+          value={Math.round(state.longBreakDuration / 60)}
+          onChange={(e) => setTimer({ longBreakDuration: parseInt(e.target.value) * 60 })}
+        >
+          {LONG_BREAK_DURATIONS.map((min) => (
+            <option key={min} value={min}>
+              {min} min
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+
+      <SettingRow label="Notification" sub="alert when session ends">
+        <select
+          className="sel"
+          value={state.notificationSetting}
+          onChange={(e) => setTimer({ notificationSetting: e.target.value as NotificationSetting })}
+        >
+          {(['off', 'quiet', 'sound'] as NotificationSetting[]).map((v) => (
+            <option key={v} value={v}>
+              {NOTIFICATION_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+
+      <SettingRow
+        label="On focus end"
+        sub={
+          state.completionBehavior === 'stop'
+            ? 'stop and wait'
+            : state.completionBehavior === 'add-five'
+              ? 'add 5 more minutes'
+              : 'keep running past zero'
+        }
+      >
+        <select
+          className="sel"
+          value={state.completionBehavior}
+          onChange={(e) => setTimer({ completionBehavior: e.target.value as CompletionBehavior })}
+        >
+          {(['stop', 'add-five', 'overtime'] as CompletionBehavior[]).map((v) => (
+            <option key={v} value={v}>
+              {COMPLETION_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+    </div>
+  )
+}

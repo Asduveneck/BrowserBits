@@ -59,8 +59,14 @@ body {
   background-clip: text;
 }
 
+.tab-bar-row {
+  padding: 0 18px;
+  margin-bottom: 14px;
+}
+
 .tab-bar {
   display: flex;
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -69,6 +75,7 @@ body {
 }
 
 .tab-btn {
+  flex: 1;
   padding: 5px 12px;
   border: none;
   border-radius: 5px;
@@ -96,45 +103,21 @@ body {
   padding: 0 18px 18px;
 }
 
-/* ── Mode tabs ───────────────────────────────────────────────────────────── */
-.mode-tabs {
-  display: flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 2px;
-  margin-bottom: 18px;
+.panel-placeholder {
+  padding: 40px 18px;
+  text-align: center;
 }
 
-.mode-tab {
-  flex: 1;
-  padding: 6px 0;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--muted);
-  font-family: 'DM Mono', monospace;
+.panel-placeholder-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.panel-placeholder-sub {
   font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.mode-tab.active.work {
-  background: rgba(224, 82, 82, 0.15);
-  border-color: rgba(224, 82, 82, 0.3);
-  color: #e05252;
-}
-.mode-tab.active.short_break {
-  background: rgba(82, 183, 136, 0.15);
-  border-color: rgba(82, 183, 136, 0.3);
-  color: #52b788;
-}
-.mode-tab.active.long_break {
-  background: rgba(72, 149, 239, 0.15);
-  border-color: rgba(72, 149, 239, 0.3);
-  color: #4895ef;
+  color: var(--muted);
 }
 
 /* ── Ring ────────────────────────────────────────────────────────────────── */
@@ -655,12 +638,6 @@ body {
 }
 
 /* ── Detach button ───────────────────────────────────────────────────────── */
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .detach-btn {
   width: 28px;
   height: 28px;

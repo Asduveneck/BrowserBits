@@ -1,13 +1,7 @@
-// src/components/TaskPanel.tsx
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useCallback,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react'
+// src/Panel/TaskPanel.tsx
+import { Fragment, useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
 import { useTasks } from '../hooks/useTasks'
+import { useTaskDragReorder } from '../hooks/useTaskDragReorder'
 import type { Task } from '../types'
 
 interface Props {
@@ -36,18 +30,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
   const [showImport, setShowImport] = useState(false)
   const [importText, setImportText] = useState('')
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
-  const listRef = useRef<HTMLDivElement>(null)
 
-  // ── Drag state ─────────────────────────────────────────────────────────────
-  const dragState = useRef<{
-    id: string
-    startY: number
-    currentIndex: number
-    ghost: HTMLElement | null
-    items: HTMLElement[]
-  } | null>(null)
-  const [draggingId, setDraggingId] = useState<string | null>(null)
-  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const {
+    listRef,
+    draggingId,
+    dropIndex,
+    onDragHandlePointerDown,
+    onDragPointerMove,
+    onDragPointerUp,
+  } = useTaskDragReorder(tasks, reorderTask)
 
   // Focus when focusId changes
   useEffect(() => {
@@ -92,79 +83,6 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
     },
     [tasks, addTask, deleteTask, indentTask, outdentTask],
   )
-
-  // ── Drag handlers ──────────────────────────────────────────────────────────
-  function getItemEls(): HTMLElement[] {
-    if (!listRef.current) return []
-    return Array.from(listRef.current.querySelectorAll<HTMLElement>('.task-item'))
-  }
-
-  function onDragHandlePointerDown(e: PointerEvent<HTMLElement>, id: string) {
-    e.preventDefault()
-    const items = getItemEls()
-    const idx = tasks.findIndex((t) => t.id === id)
-
-    // Create ghost
-    const sourceEl = items[idx]
-    if (!sourceEl) return
-    const rect = sourceEl.getBoundingClientRect()
-    const ghost = sourceEl.cloneNode(true) as HTMLElement
-    ghost.style.cssText = `
-      position: fixed; left: ${rect.left}px; top: ${rect.top}px;
-      width: ${rect.width}px; opacity: 0.85; pointer-events: none;
-      z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      border-radius: 6px; background: var(--surface2);
-      border: 1px solid var(--border2);
-    `
-    document.body.appendChild(ghost)
-
-    dragState.current = { id, startY: e.clientY, currentIndex: idx, ghost, items }
-    setDraggingId(id)
-    setDropIndex(idx)
-
-    ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
-  }
-
-  function onDragPointerMove(e: PointerEvent<HTMLElement>) {
-    const ds = dragState.current
-    if (!ds || !ds.ghost) return
-
-    const dy = e.clientY - ds.startY
-    const rect = ds.items[ds.currentIndex]?.getBoundingClientRect()
-    if (rect) {
-      ds.ghost.style.top = `${rect.top + dy - (e.clientY - ds.startY - dy + dy)}px`
-      // simpler: just follow pointer
-      ds.ghost.style.top = `${e.clientY - 16}px`
-    }
-
-    // Find drop target
-    const items = getItemEls()
-    let newIndex = ds.currentIndex
-    for (let i = 0; i < items.length; i++) {
-      const r = items[i].getBoundingClientRect()
-      if (e.clientY < r.top + r.height / 2) {
-        newIndex = i
-        break
-      }
-      newIndex = i + 1
-    }
-    setDropIndex(Math.min(newIndex, tasks.length - 1))
-  }
-
-  function onDragPointerUp() {
-    const ds = dragState.current
-    if (!ds) return
-    ds.ghost?.remove()
-
-    const fromIdx = tasks.findIndex((t) => t.id === ds.id)
-    if (dropIndex !== null && dropIndex !== fromIdx) {
-      reorderTask(ds.id, dropIndex)
-    }
-
-    dragState.current = null
-    setDraggingId(null)
-    setDropIndex(null)
-  }
 
   function handleImport() {
     if (importText.trim()) importMarkdown(importText)
@@ -247,11 +165,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
       <div
         className="task-list"
         ref={listRef}
-        onPointerMove={
-          draggingId
-            ? (e) => onDragPointerMove(e as unknown as PointerEvent<HTMLElement>)
-            : undefined
-        }
+        onPointerMove={draggingId ? onDragPointerMove : undefined}
         onPointerUp={draggingId ? onDragPointerUp : undefined}
       >
         {tasks.map((task, idx) => {
@@ -260,7 +174,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
           const isDropTarget = draggingId && dropIndex === idx && task.id !== draggingId
 
           return (
-            <React.Fragment key={task.id}>
+            <Fragment key={task.id}>
               {isDropTarget && <div className="drop-line" />}
               <div
                 className={[
@@ -281,9 +195,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
                 <span
                   className="drag-handle"
                   title="Drag to reorder"
-                  onPointerDown={(e) =>
-                    onDragHandlePointerDown(e as unknown as PointerEvent<HTMLElement>, task.id)
-                  }
+                  onPointerDown={(e) => onDragHandlePointerDown(e, task.id)}
                 >
                   ⠿
                 </span>
@@ -320,7 +232,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
                   </button>
                 )}
               </div>
-            </React.Fragment>
+            </Fragment>
           )
         })}
       </div>

@@ -14,10 +14,30 @@ const DEFAULT: TimerState = {
   longBreakAfter: 5,
   longBreakEnabled: true,
   customDurations: [],
+  notificationSetting: 'quiet',
+  completionBehavior: 'stop',
 }
 
 function send(msg: BgMessage): Promise<{ state: TimerState }> {
   return chrome.runtime.sendMessage(msg)
+}
+
+function playBeep() {
+  try {
+    const ctx = new AudioContext()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.type = 'sine'
+    osc.frequency.value = 880
+    gain.gain.setValueAtTime(0.4, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.6)
+  } catch {
+    // AudioContext unavailable (e.g., during tests) — ignore
+  }
 }
 
 export function useTimer() {
@@ -31,8 +51,15 @@ export function useTimer() {
   // Listen for ticks / session changes pushed from background
   useEffect(() => {
     const handler = (msg: { type: string; state?: TimerState }) => {
-      if ((msg.type === 'TICK' || msg.type === 'SESSION_CHANGE') && msg.state) {
-        setState(msg.state)
+      if (msg.type === 'TICK' || msg.type === 'SESSION_CHANGE') {
+        if (msg.state) setState(msg.state)
+      } else if (msg.type === 'SESSION_COMPLETE') {
+        if (msg.state) {
+          setState(msg.state)
+          if (msg.state.notificationSetting === 'sound') {
+            playBeep()
+          }
+        }
       }
     }
     chrome.runtime.onMessage.addListener(handler)
