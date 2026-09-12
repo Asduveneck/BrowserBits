@@ -1,6 +1,7 @@
 // src/hooks/useTasks.ts
 import { useState, useEffect, useCallback } from 'react'
 import type { Task } from '../types'
+import { subtreeEnd, toggleTaskChecked } from '../lib/taskTree'
 
 function uid() {
   return Math.random().toString(36).slice(2, 10)
@@ -75,9 +76,7 @@ export function useTasks() {
       // delete task + all children that follow
       const idx = prev.findIndex((t) => t.id === id)
       if (idx === -1) return prev
-      const depth = prev[idx].depth
-      let end = idx + 1
-      while (end < prev.length && prev[end].depth > depth) end++
+      const end = subtreeEnd(prev, idx)
       const next = [...prev.slice(0, idx), ...prev.slice(end)]
       storageSet(next)
       return next
@@ -86,32 +85,8 @@ export function useTasks() {
 
   const toggleTask = useCallback((id: string) => {
     setTasksRaw((prev) => {
-      const idx = prev.findIndex((t) => t.id === id)
-      if (idx === -1) return prev
-      const newChecked = !prev[idx].checked
-      const depth = prev[idx].depth
-
-      let inSubtree = true
-      const next = prev.map((t, i) => {
-        if (i === idx) return { ...t, checked: newChecked }
-        if (i > idx) {
-          if (t.depth <= depth) inSubtree = false
-          if (inSubtree) return { ...t, checked: newChecked }
-        }
-        return t
-      })
-
-      // If unchecking, uncheck parent
-      if (!newChecked) {
-        for (let i = idx - 1; i >= 0; i--) {
-          if (next[i].depth < depth) {
-            next[i] = { ...next[i], checked: false }
-            break
-          }
-        }
-      }
-
-      storageSet(next)
+      const next = toggleTaskChecked(prev, id)
+      if (next !== prev) storageSet(next)
       return next
     })
   }, [])

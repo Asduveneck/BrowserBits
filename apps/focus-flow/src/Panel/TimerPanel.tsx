@@ -4,12 +4,26 @@ import { MODE_COLOR } from '../lib/timerDisplay'
 import TimerRing from '../components/TimerRing'
 import SessionDots from '../components/SessionDots'
 import DurationPicker from '../components/DurationPicker'
+import PinnedTaskBanner from '../components/PinnedTaskBanner'
+import type { Task } from '../types'
 
 interface Props {
   hook: ReturnType<typeof useTimer>
+  pinnedTask: Task | null
+  pinnedTaskLabel: string | null
+  onUnpinTask: () => void
+  onCompletePinnedTask: () => void
+  onAdvancePinnedTask: () => void
 }
 
-export default function TimerPanel({ hook }: Props) {
+export default function TimerPanel({
+  hook,
+  pinnedTask,
+  pinnedTaskLabel,
+  onUnpinTask,
+  onCompletePinnedTask,
+  onAdvancePinnedTask,
+}: Props) {
   const { state, start, pause, reset, skip, setTimer } = hook
 
   const color = MODE_COLOR[state.mode]
@@ -20,6 +34,15 @@ export default function TimerPanel({ hook }: Props) {
   return (
     <div className="panel">
       <TimerRing state={state} />
+
+      {pinnedTask && (
+        <PinnedTaskBanner
+          label={pinnedTaskLabel ?? ''}
+          onUnpin={onUnpinTask}
+          onComplete={onCompletePinnedTask}
+          onAdvance={onAdvancePinnedTask}
+        />
+      )}
 
       <div className="controls">
         <button className="ctrl-btn" onClick={reset} title="Reset">

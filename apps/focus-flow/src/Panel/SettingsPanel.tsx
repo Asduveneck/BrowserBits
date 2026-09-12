@@ -2,16 +2,23 @@
 import { useTimer } from '../hooks/useTimer'
 import { NOTIFICATION_LABELS, COMPLETION_LABELS } from '../lib/timerDisplay'
 import SettingRow from '../components/SettingRow'
-import type { NotificationSetting, CompletionBehavior } from '../types'
+import type { NotificationSetting, CompletionBehavior, PinAdvanceBehavior } from '../types'
 
 const SHORT_BREAK_DURATIONS = [5, 10, 15, 20]
 const LONG_BREAK_DURATIONS = [10, 15, 20, 25, 30, 45]
 
-interface Props {
-  hook: ReturnType<typeof useTimer>
+const PIN_ADVANCE_LABELS: Record<PinAdvanceBehavior, string> = {
+  ask: 'Ask me',
+  'auto-advance': 'Auto-advance to next task',
 }
 
-export default function SettingsPanel({ hook }: Props) {
+interface Props {
+  hook: ReturnType<typeof useTimer>
+  advanceBehavior: PinAdvanceBehavior
+  setAdvanceBehavior: (behavior: PinAdvanceBehavior) => void
+}
+
+export default function SettingsPanel({ hook, advanceBehavior, setAdvanceBehavior }: Props) {
   const { state, setTimer } = hook
 
   return (
@@ -95,6 +102,27 @@ export default function SettingsPanel({ hook }: Props) {
           {(['stop', 'add-five', 'overtime'] as CompletionBehavior[]).map((v) => (
             <option key={v} value={v}>
               {COMPLETION_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+
+      <SettingRow
+        label="After completing a pinned task"
+        sub={
+          advanceBehavior === 'auto-advance'
+            ? 'automatically pin the next task'
+            : 'unpin and show the task list'
+        }
+      >
+        <select
+          className="sel"
+          value={advanceBehavior}
+          onChange={(e) => setAdvanceBehavior(e.target.value as PinAdvanceBehavior)}
+        >
+          {(['ask', 'auto-advance'] as PinAdvanceBehavior[]).map((v) => (
+            <option key={v} value={v}>
+              {PIN_ADVANCE_LABELS[v]}
             </option>
           ))}
         </select>

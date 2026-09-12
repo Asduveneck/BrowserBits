@@ -4,6 +4,7 @@ export type TimerMode = 'work' | 'short_break' | 'long_break'
 
 export type NotificationSetting = 'off' | 'quiet' | 'sound'
 export type CompletionBehavior = 'stop' | 'add-five' | 'overtime'
+export type PinAdvanceBehavior = 'ask' | 'auto-advance'
 
 export interface TimerState {
   running: boolean

@@ -4,7 +4,6 @@ import TimerPanel from './Panel/TimerPanel'
 import TaskPanel from './Panel/TaskPanel'
 import ParkingListPanel from './Panel/ParkingListPanel'
 import SettingsPanel from './Panel/SettingsPanel'
-import PinnedTaskBanner from './components/PinnedTaskBanner'
 import TaskPreview from './components/TaskPreview'
 import MiniTimerBar from './components/MiniTimerBar'
 import { usePinnedTask } from './hooks/usePinnedTask'
@@ -18,7 +17,14 @@ type Tab = 'timer' | 'tasks' | 'parking' | 'settings'
 export default function App() {
   const [tab, setTab] = useState<Tab>('timer')
   const { isDetached, detach, attach } = useDetachedWindow()
-  const { pinnedTask, setPinnedTaskId } = usePinnedTask()
+  const {
+    pinnedTask,
+    pinnedTaskLabel,
+    setPinnedTaskId,
+    advanceToNextTask,
+    advanceBehavior,
+    setAdvanceBehavior,
+  } = usePinnedTask()
   const timerHook = useTimer()
   const tasksHook = useTasks()
 
@@ -70,13 +76,16 @@ export default function App() {
         </div>
       </div>
 
-      {pinnedTask && tab === 'timer' && (
-        <PinnedTaskBanner task={pinnedTask} onUnpin={() => setPinnedTaskId(null)} />
-      )}
-
       <div className="app-body">
         <div hidden={tab !== 'timer'}>
-          <TimerPanel hook={timerHook} />
+          <TimerPanel
+            hook={timerHook}
+            pinnedTask={pinnedTask}
+            pinnedTaskLabel={pinnedTaskLabel}
+            onUnpinTask={() => setPinnedTaskId(null)}
+            onCompletePinnedTask={() => pinnedTask && tasksHook.toggleTask(pinnedTask.id)}
+            onAdvancePinnedTask={advanceToNextTask}
+          />
           <TaskPreview
             tasks={tasksHook.tasks}
             onToggleTask={tasksHook.toggleTask}
@@ -99,7 +108,11 @@ export default function App() {
               <ParkingListPanel />
             </div>
             <div hidden={tab !== 'settings'}>
-              <SettingsPanel hook={timerHook} />
+              <SettingsPanel
+                hook={timerHook}
+                advanceBehavior={advanceBehavior}
+                setAdvanceBehavior={setAdvanceBehavior}
+              />
             </div>
           </>
         )}
