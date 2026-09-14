@@ -16,9 +16,17 @@ interface Props {
   hook: ReturnType<typeof useTimer>
   advanceBehavior: PinAdvanceBehavior
   setAdvanceBehavior: (behavior: PinAdvanceBehavior) => void
+  minimizeInFocus: boolean
+  setMinimizeInFocus: (value: boolean) => void
 }
 
-export default function SettingsPanel({ hook, advanceBehavior, setAdvanceBehavior }: Props) {
+export default function SettingsPanel({
+  hook,
+  advanceBehavior,
+  setAdvanceBehavior,
+  minimizeInFocus,
+  setMinimizeInFocus,
+}: Props) {
   const { state, setTimer } = hook
 
   return (
@@ -126,6 +134,16 @@ export default function SettingsPanel({ hook, advanceBehavior, setAdvanceBehavio
             </option>
           ))}
         </select>
+      </SettingRow>
+
+      <SettingRow
+        label="Minimize timer settings while in Focus"
+        sub="hide duration and task list while a focus session is running"
+      >
+        <div
+          className={`toggle-sw${minimizeInFocus ? ' on' : ''}`}
+          onClick={() => setMinimizeInFocus(!minimizeInFocus)}
+        />
       </SettingRow>
     </div>
   )

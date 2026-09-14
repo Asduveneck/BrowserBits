@@ -14,6 +14,7 @@ interface Props {
   onUnpinTask: () => void
   onCompletePinnedTask: () => void
   onAdvancePinnedTask: () => void
+  minimized: boolean
 }
 
 export default function TimerPanel({
@@ -23,6 +24,7 @@ export default function TimerPanel({
   onUnpinTask,
   onCompletePinnedTask,
   onAdvancePinnedTask,
+  minimized,
 }: Props) {
   const { state, start, pause, reset, skip, setTimer } = hook
 
@@ -68,18 +70,20 @@ export default function TimerPanel({
         color={color}
       />
 
-      <DurationPicker
-        workMin={workMin}
-        customDurations={state.customDurations}
-        color={color}
-        onSelect={(min) => setTimer({ workDuration: min * 60 })}
-        onAddCustom={(min) =>
-          setTimer({ customDurations: [...state.customDurations, min].sort((a, b) => a - b) })
-        }
-        onRemoveCustom={(min) =>
-          setTimer({ customDurations: state.customDurations.filter((d) => d !== min) })
-        }
-      />
+      {!minimized && (
+        <DurationPicker
+          workMin={workMin}
+          customDurations={state.customDurations}
+          color={color}
+          onSelect={(min) => setTimer({ workDuration: min * 60 })}
+          onAddCustom={(min) =>
+            setTimer({ customDurations: [...state.customDurations, min].sort((a, b) => a - b) })
+          }
+          onRemoveCustom={(min) =>
+            setTimer({ customDurations: state.customDurations.filter((d) => d !== min) })
+          }
+        />
+      )}
     </div>
   )
 }

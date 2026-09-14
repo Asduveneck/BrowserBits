@@ -10,6 +10,8 @@ import { usePinnedTask } from './hooks/usePinnedTask'
 import { useTimer } from './hooks/useTimer'
 import { useTasks } from './hooks/useTasks'
 import { useDetachedWindow } from './hooks/useDetachedWindow'
+import { useMinimizeFocusSetting } from './hooks/useMinimizeFocusSetting'
+import { shouldMinimizeFocusUI } from './lib/focusUi'
 import './App.css'
 
 type Tab = 'timer' | 'tasks' | 'parking' | 'settings'
@@ -27,8 +29,10 @@ export default function App() {
   } = usePinnedTask()
   const timerHook = useTimer()
   const tasksHook = useTasks()
+  const { minimizeInFocus, setMinimizeInFocus } = useMinimizeFocusSetting()
 
   const { state } = timerHook
+  const minimized = shouldMinimizeFocusUI(minimizeInFocus, state)
 
   return (
     <div className="app">
@@ -85,12 +89,15 @@ export default function App() {
             onUnpinTask={() => setPinnedTaskId(null)}
             onCompletePinnedTask={() => pinnedTask && tasksHook.toggleTask(pinnedTask.id)}
             onAdvancePinnedTask={advanceToNextTask}
+            minimized={minimized}
           />
-          <TaskPreview
-            tasks={tasksHook.tasks}
-            onToggleTask={tasksHook.toggleTask}
-            onShowAll={() => setTab('tasks')}
-          />
+          {!minimized && (
+            <TaskPreview
+              tasks={tasksHook.tasks}
+              onToggleTask={tasksHook.toggleTask}
+              onShowAll={() => setTab('tasks')}
+            />
+          )}
         </div>
 
         <div hidden={tab !== 'tasks'}>
@@ -112,6 +119,8 @@ export default function App() {
                 hook={timerHook}
                 advanceBehavior={advanceBehavior}
                 setAdvanceBehavior={setAdvanceBehavior}
+                minimizeInFocus={minimizeInFocus}
+                setMinimizeInFocus={setMinimizeInFocus}
               />
             </div>
           </>
