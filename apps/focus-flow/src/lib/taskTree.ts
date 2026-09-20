@@ -21,6 +21,21 @@ export function subtreeEnd(tasks: Task[], idx: number): number {
   return end
 }
 
+/** Whether the task has at least one descendant directly after it. */
+export function hasTaskChildren(tasks: Task[], id: string): boolean {
+  const idx = tasks.findIndex((t) => t.id === id)
+  return idx !== -1 && idx + 1 < tasks.length && tasks[idx + 1].depth > tasks[idx].depth
+}
+
+/** Progress for real tasks, excluding the blank editor row used for new input. */
+export function taskProgress(tasks: Task[]): { done: number; total: number } {
+  const countable = tasks.filter((task) => task.text.trim())
+  return {
+    done: countable.filter((task) => task.checked).length,
+    total: countable.length,
+  }
+}
+
 /** Index of the next sibling (same depth, same parent), or -1 if none. */
 export function nextSiblingIndex(tasks: Task[], idx: number): number {
   const depth = tasks[idx].depth
@@ -77,25 +92,19 @@ export function taskPinLabel(tasks: Task[], id: string): string {
 }
 
 /**
- * The task to auto-pin after `completedId` is checked off: the next sibling,
- * or — once siblings under a level are exhausted — the nearest ancestor's
- * next sibling, walking up as needed (ancestors themselves are never
- * returned, since they auto-complete via the rollup above). Already-checked
- * candidates are skipped, as are blank/untitled ones (e.g. an empty row left
- * over from pressing Enter) — there's nothing there to pin. Returns null
- * when there is nothing left.
+ * The next task in visible outline order. This walks into children before
+ * later siblings, matching the order shown in the task list. Already-checked
+ * candidates are skipped, as are blank/untitled ones (e.g. an empty editor
+ * row). After the end, it wraps to the top. Returns null when there is no
+ * other eligible task.
  */
 export function nextPinCandidate(tasks: Task[], completedId: string): string | null {
-  let idx = tasks.findIndex((t) => t.id === completedId)
-  const skip = (t: Task) => t.checked || !t.text.trim()
+  const idx = tasks.findIndex((t) => t.id === completedId)
+  if (idx === -1) return null
 
-  while (idx !== -1) {
-    let sib = nextSiblingIndex(tasks, idx)
-    while (sib !== -1 && skip(tasks[sib])) {
-      sib = nextSiblingIndex(tasks, sib)
-    }
-    if (sib !== -1) return tasks[sib].id
-    idx = parentIndex(tasks, idx)
+  for (let offset = 1; offset < tasks.length; offset++) {
+    const i = (idx + offset) % tasks.length
+    if (!tasks[i].checked && tasks[i].text.trim()) return tasks[i].id
   }
   return null
 }

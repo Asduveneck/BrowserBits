@@ -1,7 +1,7 @@
 // src/hooks/usePinnedTask.ts
 import { useState, useEffect, useCallback } from 'react'
 import type { Task, PinAdvanceBehavior } from '../types'
-import { taskPinLabel, nextPinCandidate } from '../lib/taskTree'
+import { hasTaskChildren, taskPinLabel, nextPinCandidate } from '../lib/taskTree'
 
 interface StoredData {
   pinnedTaskId?: string
@@ -27,6 +27,7 @@ export function usePinnedTask() {
         if (d.tasks) setTasks(d.tasks)
         if (d.pinAdvanceBehavior) setAdvanceBehaviorRaw(d.pinAdvanceBehavior)
 
+        setPinnedTaskIdRaw(d.pinnedTaskId ?? null)
         if (!d.pinnedTaskId) return
         const task = d.tasks?.find((t) => t.id === d.pinnedTaskId)
 
@@ -86,10 +87,12 @@ export function usePinnedTask() {
 
   const pinnedTask = pinnedTaskId ? (tasks.find((t) => t.id === pinnedTaskId) ?? null) : null
   const pinnedTaskLabel = pinnedTaskId ? taskPinLabel(tasks, pinnedTaskId) : null
+  const pinnedTaskHasChildren = pinnedTaskId ? hasTaskChildren(tasks, pinnedTaskId) : false
 
   return {
     pinnedTask,
     pinnedTaskLabel,
+    pinnedTaskHasChildren,
     pinnedTaskId,
     setPinnedTaskId,
     advanceToNextTask,

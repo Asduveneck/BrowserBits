@@ -282,3 +282,12 @@ When you introduce or change an architectural convention:
 - Update `README.md` if it affects how humans set up or use the repo.
 - Update the relevant skill in `.ai/skills/` if a reusable procedure changes.
 - Do not let docs drift from the actual code.
+
+### Focus Flow activity persistence
+
+Focus Flow routes task-list mutations through background messages so personal and
+delegated intervals are preserved before completion, deletion, or replacement.
+Keep delegation state worker-owned. Personal segments recover at the persisted
+last-confirmed tick; open delegations intentionally survive restarts. Calculation
+and Markdown export helpers live in `apps/focus-flow/src/lib/activity.ts` and must
+remain browser-independent. Do not include delegated elapsed time in personal totals.

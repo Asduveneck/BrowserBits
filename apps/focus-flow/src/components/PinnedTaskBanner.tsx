@@ -1,9 +1,12 @@
 // src/components/PinnedTaskBanner.tsx
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Icon } from './Icon'
 
 interface Props {
+  delegationAction: ReactNode
   label: string
+  hasChildren: boolean
   onUnpin: () => void
   onComplete: () => void
   onAdvance: () => void
@@ -11,7 +14,14 @@ interface Props {
 
 const SEPARATOR = ' › '
 
-export default function PinnedTaskBanner({ label, onUnpin, onComplete, onAdvance }: Props) {
+export default function PinnedTaskBanner({
+  label,
+  hasChildren,
+  onUnpin,
+  onComplete,
+  onAdvance,
+  delegationAction,
+}: Props) {
   const [isHovered, setIsHovered] = useState(false)
 
   const sepIdx = label.indexOf(SEPARATOR)
@@ -34,9 +44,21 @@ export default function PinnedTaskBanner({ label, onUnpin, onComplete, onAdvance
       </button>
       <div className="pinned-body">
         {parent && <span className="pinned-parent">{parent}</span>}
-        <span className="pinned-text">{text}</span>
+        <div className="pinned-title-row">
+          <span className="pinned-text">{text}</span>
+          {hasChildren && (
+            <span
+              className="pinned-warning"
+              title="Completing this parent task also completes its subtasks"
+              aria-label="Completing this parent task also completes its subtasks"
+            >
+              *
+            </span>
+          )}
+        </div>
       </div>
       <div className="pinned-controls">
+        {delegationAction}
         <button
           className="pinned-action"
           onClick={onAdvance}

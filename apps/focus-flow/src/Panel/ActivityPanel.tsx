@@ -1,0 +1,193 @@
+import { Fragment, useEffect, useState } from 'react'
+import type { Task } from '../types'
+import { ActivityEditor } from '../components/ActivityEditor'
+import { useActivity } from '../hooks/useActivity'
+import { useWorkSessions } from '../hooks/useWorkSessions'
+import {
+  timeline,
+  taskTotals,
+  personalTotal,
+  copyTimeline,
+  copyTaskSummary,
+  activityDate,
+  activityTime,
+} from '../lib/activity'
+import { formatDuration } from '../lib/workSessions'
+export function ActivityPanel({ tasks }: { tasks: Task[] }) {
+  const { sessions, deleteSession, updateSession } = useWorkSessions()
+  const { delegations, now, clearHistory, deleteDelegation, updateDelegation } = useActivity()
+  const [mode, setMode] = useState<'timeline' | 'tasks'>('timeline')
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState('')
+  const rows = timeline(sessions, delegations, tasks, now)
+  const totals = taskTotals(rows, tasks)
+  useEffect(() => {
+    if (!feedback) return
+    const id = setTimeout(() => setFeedback(''), 2500)
+    return () => clearTimeout(id)
+  }, [feedback])
+  async function copy(summary: boolean) {
+    try {
+      await navigator.clipboard.writeText(summary ? copyTaskSummary(totals) : copyTimeline(rows))
+      setFeedback('Copied')
+    } catch {
+      setFeedback('Copy failed. Please try again.')
+    }
+  }
+  return (
+    <div className="panel activity-panel">
+      <div className="tab-bar">
+        <button
+          className={`tab-btn${mode === 'timeline' ? ' active' : ''}`}
+          onClick={() => setMode('timeline')}
+        >
+          Timeline
+        </button>
+        <button
+          className={`tab-btn${mode === 'tasks' ? ' active' : ''}`}
+          onClick={() => setMode('tasks')}
+        >
+          By task
+        </button>
+      </div>
+      <div className="activity-copy">
+        <div className="activity-menus">
+          <details>
+            <summary>Copy</summary>
+            <button className="text-action" onClick={() => copy(false)}>
+              Copy timeline
+            </button>
+            <button className="text-action" onClick={() => copy(true)}>
+              Copy task summary
+            </button>
+          </details>
+          {sessions.length + delegations.length > 0 && (
+            <button
+              className="activity-clear"
+              title="Clear all completed activity"
+              aria-label="Clear all completed activity"
+              onClick={() => {
+                if (confirm('Clear all completed activity?')) clearHistory()
+              }}
+            >
+              🗑
+            </button>
+          )}
+        </div>
+        <span role="status">{feedback}</span>
+      </div>
+      <p className="activity-meta">
+        Personal: {formatDuration(personalTotal(rows))} · Delegated elapsed shown separately
+      </p>
+      {mode === 'timeline'
+        ? rows.map((r, i) => (
+            <Fragment key={r.id}>
+              {(i === 0 || activityDate(rows[i - 1].startedAt) !== activityDate(r.startedAt)) && (
+                <h3 className="activity-date">{activityDate(r.startedAt)}</h3>
+              )}
+              <div className="activity-row">
+                <div className="activity-row-header">
+                  <div>{r.taskPath.join(' › ')}</div>
+                  {!r.active && (
+                    <div className="activity-row-actions">
+                      <button
+                        title="Edit activity"
+                        aria-label="Edit activity"
+                        onClick={() => setEditingId(editingId === r.id ? null : r.id)}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        title="Delete activity"
+                        aria-label="Delete activity"
+                        onClick={() => {
+                          if (confirm('Delete this activity?')) {
+                            if (r.kind === 'delegated') deleteDelegation(r.id)
+                            else deleteSession(r.id)
+                          }
+                        }}
+                      >
+                        🗑
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <span className={`activity-badge ${r.kind}`}>
+                  {r.kind === 'work' ? 'Work' : r.kind === 'review' ? 'Review' : 'Delegated'}
+                </span>
+                {r.assignee && <span className="activity-meta"> {r.assignee}</span>}
+                <div className="activity-meta">
+                  {activityTime(r.startedAt)} –{' '}
+                  {r.active
+                    ? 'In progress'
+                    : `${activityDate(r.endedAt) !== activityDate(r.startedAt) ? activityDate(r.endedAt) + ' ' : ''}${activityTime(r.endedAt)}`}{' '}
+                  · {formatDuration(r.endedAt - r.startedAt)}
+                </div>
+                {editingId === r.id && r.kind !== 'delegated' && (
+                  <ActivityEditor
+                    activityType="personal"
+                    session={sessions.find((session) => session.id === r.id)!}
+                    tasks={tasks}
+                    onCancel={() => setEditingId(null)}
+                    onSave={(session) => {
+                      updateSession(session)
+                      setEditingId(null)
+                    }}
+                  />
+                )}
+                {editingId === r.id && r.kind === 'delegated' && !r.active && (
+                  <ActivityEditor
+                    activityType="delegated"
+                    session={delegations.find((session) => session.id === r.id)!}
+                    tasks={tasks}
+                    onCancel={() => setEditingId(null)}
+                    onSave={(session) => {
+                      updateDelegation(session)
+                      setEditingId(null)
+                    }}
+                  />
+                )}
+              </div>
+            </Fragment>
+          ))
+        : totals
+            .filter((t) => !t.ancestors.some((id) => collapsed.has(id)))
+            .map((t) => (
+              <div
+                className="activity-row"
+                key={t.id}
+                style={{ marginLeft: Math.min(t.ancestors.length, 4) * 10 }}
+              >
+                <button
+                  className="text-action activity-task"
+                  aria-expanded={!collapsed.has(t.id)}
+                  onClick={() =>
+                    setCollapsed((prev) => {
+                      const next = new Set(prev)
+                      if (next.has(t.id)) next.delete(t.id)
+                      else next.add(t.id)
+                      return next
+                    })
+                  }
+                >
+                  {totals.some((child) => child.ancestors.includes(t.id))
+                    ? collapsed.has(t.id)
+                      ? '▸ '
+                      : '▾ '
+                    : ''}
+                  {t.path.join(' › ')}
+                </button>
+                <div className="activity-meta">
+                  Personal: {formatDuration(t.rollup)} total · {formatDuration(t.direct)} direct
+                </div>
+                <div className="activity-meta">
+                  Subtasks: {formatDuration(t.subtasks)} · Review: {formatDuration(t.review)}
+                </div>
+                <div className="activity-meta">Delegated: {formatDuration(t.delegated)}</div>
+              </div>
+            ))}
+      {rows.length === 0 && <p className="activity-meta">No activity recorded yet.</p>}
+    </div>
+  )
+}

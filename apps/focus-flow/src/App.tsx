@@ -12,16 +12,20 @@ import { useTasks } from './hooks/useTasks'
 import { useDetachedWindow } from './hooks/useDetachedWindow'
 import { useMinimizeFocusSetting } from './hooks/useMinimizeFocusSetting'
 import { shouldMinimizeFocusUI } from './lib/focusUi'
+import { ActivityPanel } from './Panel/ActivityPanel'
+import { useActivity } from './hooks/useActivity'
 import './App.css'
 
-type Tab = 'timer' | 'tasks' | 'parking' | 'settings'
+type Tab = 'activity' | 'timer' | 'tasks' | 'parking' | 'settings'
 
 export default function App() {
+  const { review } = useActivity()
   const [tab, setTab] = useState<Tab>('timer')
   const { isDetached, detach, attach } = useDetachedWindow()
   const {
     pinnedTask,
     pinnedTaskLabel,
+    pinnedTaskHasChildren,
     setPinnedTaskId,
     advanceToNextTask,
     advanceBehavior,
@@ -61,6 +65,12 @@ export default function App() {
           >
             ☑ Tasks
           </button>
+          <button
+            className={`tab-btn${tab === 'activity' ? ' active' : ''}`}
+            onClick={() => setTab('activity')}
+          >
+            Activity
+          </button>
           {isDetached && (
             <>
               <button
@@ -81,11 +91,26 @@ export default function App() {
       </div>
 
       <div className="app-body">
+        {review && (
+          <div className="review-banner">
+            <span>{state.running && state.mode === 'work' ? 'Reviewing' : 'Review selected'}</span>
+            <button
+              className="text-action"
+              onClick={() => chrome.runtime.sendMessage({ type: 'END_REVIEW' })}
+            >
+              {review.returnTaskId
+                ? `Return to: ${tasksHook.tasks.find((t) => t.id === review.returnTaskId)?.text || 'previous task'}`
+                : 'End review'}
+            </button>
+          </div>
+        )}
+        {tab === 'activity' && <ActivityPanel tasks={tasksHook.tasks} />}
         <div hidden={tab !== 'timer'}>
           <TimerPanel
             hook={timerHook}
             pinnedTask={pinnedTask}
             pinnedTaskLabel={pinnedTaskLabel}
+            pinnedTaskHasChildren={pinnedTaskHasChildren}
             onUnpinTask={() => setPinnedTaskId(null)}
             onCompletePinnedTask={() => pinnedTask && tasksHook.toggleTask(pinnedTask.id)}
             onAdvancePinnedTask={advanceToNextTask}
@@ -103,6 +128,7 @@ export default function App() {
         <div hidden={tab !== 'tasks'}>
           {state.running && <MiniTimerBar state={state} onPause={timerHook.pause} />}
           <TaskPanel
+            timer={state}
             hook={tasksHook}
             onPinTask={setPinnedTaskId}
             pinnedTaskId={pinnedTask?.id ?? null}

@@ -1,6 +1,12 @@
 // background.ts  (compiled to background.js)
-import type { TimerState, BgMessage, TimerMode } from './types'
+import type { TimerState, BgMessage, TimerMode, WorkSession, Task } from './types'
 import { applyTick, applySessionEnd } from './timer-logic'
+import { normalizeSession, taskSnapshot } from './lib/activity'
+import type { ActivityKind, DelegationSession, ReviewState } from './types'
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10)
+}
 
 const DEFAULT_STATE: TimerState = {
   running: false,
@@ -28,9 +34,135 @@ const DURATION_KEY_FOR_MODE: Record<TimerMode, DurationKey> = {
 let state: TimerState = { ...DEFAULT_STATE }
 let detachedWindowId: number | null = null
 
+// ── Work session tracking ────────────────────────────────────────────────────
+// A WorkSession is a closed span of time worked on one task. Only time spent
+// with the timer actually running in 'work' mode counts — breaks aren't
+// logged. `lastTickAt` records the last confirmed-alive tick so that if the
+// service worker is killed mid-session (it can be terminated at any time),
+// the orphaned segment is closed using that timestamp on the next load
+// instead of "now", bounding the inaccuracy to the gap since the last tick
+// rather than however long the extension stayed closed.
+let workSessions: WorkSession[] = []
+let activeSegment: { taskId: string; startedAt: number; kind: ActivityKind } | null = null
+let delegationSessions: DelegationSession[] = []
+let reviewState: ReviewState | null = null
+let pinnedTaskId: string | null = null
+let lastTickAt: number = Date.now()
+// Mirrors the 'tasks' storage key so closeSegment can snapshot a task's
+// current name without an async storage read on every close.
+let cachedTasks: Task[] = []
+
+function saveWorkSessions() {
+  chrome.storage.local.set({
+    workSessions,
+    activeWorkSegment: activeSegment,
+    delegationSessions,
+    reviewState,
+  })
+}
+
+function openSegment(taskId: string | null) {
+  if (!taskId || activeSegment || !state.running || state.mode !== 'work') return
+  const task = cachedTasks.find((t) => t.id === taskId)
+  if (!task || task.checked || (task.delegation && reviewState?.taskId !== taskId)) return
+  activeSegment = {
+    taskId,
+    startedAt: Date.now(),
+    kind: reviewState?.taskId === taskId ? 'review' : 'work',
+  }
+  lastTickAt = activeSegment.startedAt
+  saveState()
+  saveWorkSessions()
+}
+
+function closeSegment(endedAt: number) {
+  if (!activeSegment) return
+  workSessions.push({
+    id: uid(),
+    taskId: activeSegment.taskId,
+    ...taskSnapshot(cachedTasks, activeSegment.taskId),
+    kind: activeSegment.kind ?? 'work',
+    startedAt: activeSegment.startedAt,
+    endedAt: Math.max(endedAt, activeSegment.startedAt),
+  })
+  activeSegment = null
+  saveWorkSessions()
+}
+
+async function loadWorkSessions() {
+  const data = await chrome.storage.local.get([
+    'workSessions',
+    'activeWorkSegment',
+    'lastTickAt',
+    'tasks',
+    'delegationSessions',
+    'reviewState',
+    'pinnedTaskId',
+  ])
+  workSessions = (data.workSessions ?? []).map(normalizeSession)
+  delegationSessions = data.delegationSessions ?? []
+  reviewState = data.reviewState ?? null
+  pinnedTaskId = data.pinnedTaskId ?? null
+  activeSegment = data.activeWorkSegment ?? null
+  lastTickAt = data.lastTickAt ?? Date.now()
+  cachedTasks = data.tasks ?? []
+
+  // Reconcile a segment left open by a service-worker restart.
+  if (activeSegment) {
+    closeSegment(lastTickAt)
+  }
+}
+
+// Task changes are routed through this worker so records close before tasks disappear.
+function finishDelegation(task: Task, now: number) {
+  if (!task.delegation) return
+  delegationSessions.push({
+    id: uid(),
+    taskId: task.id,
+    ...taskSnapshot(cachedTasks, task.id),
+    assignee: task.delegation.assignee,
+    startedAt: task.delegation.startedAt,
+    endedAt: Math.max(now, task.delegation.startedAt),
+  })
+}
+function changePin(id: string | null) {
+  closeSegment(Date.now())
+  pinnedTaskId = id
+  chrome.storage.local.set({ pinnedTaskId: id })
+  openSegment(id)
+  saveWorkSessions()
+}
+function applyTasks(next: Task[]) {
+  for (const old of cachedTasks) {
+    const task = next.find((t) => t.id === old.id)
+    if (old.delegation && (!task || task.checked)) finishDelegation(old, Date.now())
+    if (activeSegment?.taskId === old.id && (!task || task.checked)) closeSegment(Date.now())
+  }
+  cachedTasks = next.map((t) => ({
+    ...t,
+    delegation: t.checked ? undefined : cachedTasks.find((old) => old.id === t.id)?.delegation,
+  }))
+  if (reviewState && !cachedTasks.some((t) => t.id === reviewState?.taskId && !t.checked)) {
+    const back = cachedTasks.find(
+      (t) => t.id === reviewState?.returnTaskId && !t.checked && !t.delegation,
+    )
+    reviewState = null
+    changePin(back?.id ?? null)
+  }
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return
+  void ready.then(() => {
+    if (changes.pinnedTaskId && pinnedTaskId !== (changes.pinnedTaskId.newValue ?? null)) {
+      reviewState = null
+      changePin(changes.pinnedTaskId.newValue ?? null)
+    }
+  })
+})
+
 // ── Persistence ─────────────────────────────────────────────────────────────
 function saveState() {
-  chrome.storage.local.set({ timerState: state })
+  chrome.storage.local.set({ timerState: state, lastTickAt })
 }
 
 async function loadState() {
@@ -41,7 +173,10 @@ async function loadState() {
   updateBadge()
 }
 
-loadState()
+const ready = (async () => {
+  await loadState()
+  await loadWorkSessions()
+})()
 
 // ── Detached window ──────────────────────────────────────────────────────────
 chrome.windows.onRemoved.addListener((wid) => {
@@ -98,12 +233,14 @@ function maybeNotify(title: string, message: string) {
 }
 
 // ── Alarm tick ───────────────────────────────────────────────────────────────
-chrome.alarms.onAlarm.addListener((alarm) => {
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  await ready
   if (alarm.name !== 'timerTick') return
   if (!state.running) return
 
   const { next, sessionEnded } = applyTick(state)
   state = next
+  lastTickAt = Date.now()
   updateBadge()
 
   if (sessionEnded) {
@@ -129,6 +266,10 @@ function handleSessionEnd() {
   // If timer stopped, clear the alarm
   if (!state.running) {
     chrome.alarms.clear('timerTick')
+    // Only a genuine stop (not add-five/overtime, which keep running on the
+    // same task) closes out the session — a Pomodoro cycle boundary alone
+    // shouldn't split one continuous stretch of work into several entries.
+    closeSegment(Date.now())
   }
 
   saveState()
@@ -144,106 +285,233 @@ function broadcast(msg: object) {
 // ── Message handler ──────────────────────────────────────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r: any) => void) => {
-  switch (msg.type) {
-    case 'GET_STATE':
-      sendResponse({ state: { ...state } })
-      break
-
-    case 'GET_WINDOW_ID':
-      sendResponse({ windowId: detachedWindowId })
-      break
-
-    case 'OPEN_WINDOW':
-      if (detachedWindowId !== null) {
-        chrome.windows.get(detachedWindowId, (win) => {
-          if (chrome.runtime.lastError || !win) {
-            detachedWindowId = null
-            openDetached((id) => sendResponse({ windowId: id }))
-          } else {
-            chrome.windows.update(detachedWindowId!, { focused: true })
-            sendResponse({ windowId: detachedWindowId })
-          }
+  void ready.then(() => {
+    switch (msg.type) {
+      case 'SET_TASKS':
+        applyTasks(msg.tasks)
+        chrome.storage.local.set({
+          tasks: cachedTasks,
+          workSessions,
+          delegationSessions,
+          activeWorkSegment: activeSegment,
+          reviewState,
         })
-      } else {
-        openDetached((id) => sendResponse({ windowId: id }))
+        sendResponse({})
+        break
+      case 'DELEGATE': {
+        const task = cachedTasks.find((t) => t.id === msg.taskId)
+        if (task && !task.checked && !task.delegation) {
+          if (activeSegment?.taskId === task.id) closeSegment(Date.now())
+          task.delegation = {
+            status: 'delegated',
+            assignee: msg.assignee.trim() || 'AI',
+            startedAt: Date.now(),
+          }
+          chrome.storage.local.set({ tasks: cachedTasks })
+        }
+        sendResponse({})
+        break
       }
-      return true // async
+      case 'END_DELEGATION': {
+        const task = cachedTasks.find((t) => t.id === msg.taskId)
+        if (task?.delegation) {
+          finishDelegation(task, Date.now())
+          delete task.delegation
+          chrome.storage.local.set({ tasks: cachedTasks, delegationSessions })
+          saveWorkSessions()
+          if (msg.resume) {
+            reviewState = null
+            changePin(task.id)
+          }
+        }
+        sendResponse({})
+        break
+      }
+      case 'START_REVIEW': {
+        const task = cachedTasks.find((t) => t.id === msg.taskId)
+        if (!task?.delegation || (state.mode !== 'work' && !msg.startFocus)) {
+          sendResponse({})
+          break
+        }
+        if (msg.startFocus) {
+          state = {
+            ...state,
+            mode: 'work',
+            running: true,
+            total: state.workDuration,
+            remaining: state.workDuration,
+          }
+          chrome.alarms.create('timerTick', { periodInMinutes: 1 / 60 })
+          saveState()
+          updateBadge()
+          broadcast({ type: 'TICK', state: { ...state } })
+        }
+        if (reviewState?.taskId !== task.id) {
+          closeSegment(Date.now())
+          reviewState = {
+            taskId: task.id,
+            returnTaskId:
+              reviewState?.returnTaskId ?? (pinnedTaskId === task.id ? null : pinnedTaskId),
+          }
+          changePin(task.id)
+        }
+        openSegment(task.id)
+        sendResponse({})
+        break
+      }
+      case 'END_REVIEW': {
+        const back = cachedTasks.find(
+          (t) => t.id === reviewState?.returnTaskId && !t.checked && !t.delegation,
+        )
+        closeSegment(Date.now())
+        reviewState = null
+        changePin(back?.id ?? null)
+        sendResponse({})
+        break
+      }
+      case 'GET_STATE':
+        sendResponse({ state: { ...state } })
+        break
 
-    case 'START':
-      state.running = true
-      chrome.alarms.create('timerTick', { periodInMinutes: 1 / 60 })
-      updateBadge()
-      saveState()
-      sendResponse({ state: { ...state } })
-      break
+      case 'GET_WINDOW_ID':
+        sendResponse({ windowId: detachedWindowId })
+        break
 
-    case 'PAUSE':
-      state.running = false
-      chrome.alarms.clear('timerTick')
-      updateBadge()
-      saveState()
-      sendResponse({ state: { ...state } })
-      break
+      case 'OPEN_WINDOW':
+        if (detachedWindowId !== null) {
+          chrome.windows.get(detachedWindowId, (win) => {
+            if (chrome.runtime.lastError || !win) {
+              detachedWindowId = null
+              openDetached((id) => sendResponse({ windowId: id }))
+            } else {
+              chrome.windows.update(detachedWindowId!, { focused: true })
+              sendResponse({ windowId: detachedWindowId })
+            }
+          })
+        } else {
+          openDetached((id) => sendResponse({ windowId: id }))
+        }
+        return true // async
 
-    case 'RESET':
-      state.running = false
-      chrome.alarms.clear('timerTick')
-      if (state.mode === 'work' && state.remaining <= 0) {
-        // Overtime reset — queue the correct break (paused) based on sessions already completed
-        const isLong =
-          state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
-        state.mode = isLong ? 'long_break' : 'short_break'
-        state.total = isLong ? state.longBreakDuration : state.shortBreakDuration
+      case 'START':
+        state.running = true
+        chrome.alarms.create('timerTick', { periodInMinutes: 1 / 60 })
+        if (state.mode === 'work') {
+          openSegment(pinnedTaskId)
+        }
+        updateBadge()
+        saveState()
+        sendResponse({ state: { ...state } })
+        break
+
+      case 'PAUSE':
+        state.running = false
+        chrome.alarms.clear('timerTick')
+        closeSegment(Date.now())
+        updateBadge()
+        saveState()
+        sendResponse({ state: { ...state } })
+        break
+
+      case 'RESET':
+        state.running = false
+        chrome.alarms.clear('timerTick')
+        closeSegment(Date.now())
+        if (state.mode === 'work' && state.remaining <= 0) {
+          // Overtime reset — queue the correct break (paused) based on sessions already completed
+          const isLong =
+            state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
+          state.mode = isLong ? 'long_break' : 'short_break'
+          state.total = isLong ? state.longBreakDuration : state.shortBreakDuration
+          state.remaining = state.total
+        } else {
+          state.remaining = state.total
+        }
+        updateBadge()
+        saveState()
+        sendResponse({ state: { ...state } })
+        break
+
+      case 'SKIP': {
+        state.running = false
+        chrome.alarms.clear('timerTick')
+        closeSegment(Date.now())
+        if (state.mode === 'work') {
+          state.sessionsCompleted += 1
+          const isLong =
+            state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
+          state.mode = isLong ? 'long_break' : 'short_break'
+          state.total = isLong ? state.longBreakDuration : state.shortBreakDuration
+        } else {
+          state.mode = 'work'
+          state.total = state.workDuration
+        }
         state.remaining = state.total
-      } else {
-        state.remaining = state.total
+        updateBadge()
+        saveState()
+        sendResponse({ state: { ...state } })
+        broadcast({ type: 'SESSION_CHANGE', state: { ...state } })
+        break
       }
-      updateBadge()
-      saveState()
-      sendResponse({ state: { ...state } })
-      break
 
-    case 'SKIP': {
-      state.running = false
-      chrome.alarms.clear('timerTick')
-      if (state.mode === 'work') {
-        state.sessionsCompleted += 1
-        const isLong =
-          state.longBreakEnabled && state.sessionsCompleted % state.longBreakAfter === 0
-        state.mode = isLong ? 'long_break' : 'short_break'
-        state.total = isLong ? state.longBreakDuration : state.shortBreakDuration
-      } else {
-        state.mode = 'work'
-        state.total = state.workDuration
+      case 'SET_TIMER': {
+        const prev = { ...state }
+        Object.assign(state, msg.payload)
+        if (prev.running && (!state.running || state.mode !== 'work')) closeSegment(Date.now())
+        if (state.running && state.mode === 'work') openSegment(pinnedTaskId)
+
+        // If the duration for the currently active (paused) phase changed,
+        // resync the countdown to reflect it immediately.
+        const activeDurationKey = DURATION_KEY_FOR_MODE[state.mode]
+        if (
+          !state.running &&
+          activeDurationKey in msg.payload &&
+          prev[activeDurationKey] !== state[activeDurationKey]
+        ) {
+          state.remaining = state[activeDurationKey]
+          state.total = state[activeDurationKey]
+        }
+
+        saveState()
+        sendResponse({ state: { ...state } })
+        break
       }
-      state.remaining = state.total
-      updateBadge()
-      saveState()
-      sendResponse({ state: { ...state } })
-      broadcast({ type: 'SESSION_CHANGE', state: { ...state } })
-      break
+
+      case 'CLEAR_ACTIVITY_HISTORY':
+        workSessions = []
+        delegationSessions = []
+        saveWorkSessions()
+        sendResponse({})
+        break
+
+      case 'DELETE_WORK_SESSION':
+        workSessions = workSessions.filter((s) => s.id !== msg.id)
+        saveWorkSessions()
+        sendResponse({})
+        break
+
+      case 'UPDATE_WORK_SESSION':
+        workSessions = workSessions.map((session) =>
+          session.id === msg.session.id ? normalizeSession(msg.session) : session,
+        )
+        saveWorkSessions()
+        sendResponse({})
+        break
+
+      case 'DELETE_DELEGATION_SESSION':
+        delegationSessions = delegationSessions.filter((session) => session.id !== msg.id)
+        saveWorkSessions()
+        sendResponse({})
+        break
+
+      case 'UPDATE_DELEGATION_SESSION':
+        delegationSessions = delegationSessions.map((session) =>
+          session.id === msg.session.id ? msg.session : session,
+        )
+        saveWorkSessions()
+        sendResponse({})
+        break
     }
-
-    case 'SET_TIMER': {
-      const prev = { ...state }
-      Object.assign(state, msg.payload)
-
-      // If the duration for the currently active (paused) phase changed,
-      // resync the countdown to reflect it immediately.
-      const activeDurationKey = DURATION_KEY_FOR_MODE[state.mode]
-      if (
-        !state.running &&
-        activeDurationKey in msg.payload &&
-        prev[activeDurationKey] !== state[activeDurationKey]
-      ) {
-        state.remaining = state[activeDurationKey]
-        state.total = state[activeDurationKey]
-      }
-
-      saveState()
-      sendResponse({ state: { ...state } })
-      break
-    }
-  }
+  })
   return true
 })

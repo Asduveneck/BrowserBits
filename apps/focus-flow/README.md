@@ -63,6 +63,16 @@ refresh icon on the extension card in `chrome://extensions`.
 - Use **⤓** to import a markdown checklist (`- [ ] task`)
 - Checking a parent task checks all its children; unchecking a child unchecks its parent
 
+### Delegation and Activity
+
+- Click **↗** (Delegate task) beside a task or in the pinned timer banner. Enter an assignee, or keep **AI**.
+- Delegated tasks show a compact live elapsed badge. Click it to check status without changing the timer, start review, complete delegation, or resume ownership.
+- **Start review** attributes running Focus time to that task. **Return to** restores your previous task. During breaks, the action explicitly switches to Focus before tracking review.
+- **Activity** provides a dated timeline and expandable task totals. **Copy** exports either view as a plain-text Markdown table. Use the pencil and trash controls on completed personal or delegated activity to correct or delete a session, or the top trash control to clear completed history.
+- Personal totals include work and review; delegated elapsed time is separate and may overlap. Parent totals include descendants once; the overall personal total counts each session once.
+- Closing records snapshots their task paths. Deleting, completing, clearing, or replacing tasks preserves recorded activity. Legacy sessions default to Work; their original labels are preserved.
+- Tasks and activity writes pass through the background worker. On restart, personal segments close at the last confirmed tick and the timer pauses. Delegations retain their original start time until explicitly closed.
+
 ### Cross-panel
 
 - On the **Timer tab**, click the **☑ Tasks** bar at the bottom to expand a preview of your top 3 unchecked tasks — you can check them off without switching tabs

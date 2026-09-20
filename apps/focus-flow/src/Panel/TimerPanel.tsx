@@ -1,4 +1,6 @@
 // src/Panel/TimerPanel.tsx
+import { DelegationActions } from '../components/DelegationActions'
+import { useActivity } from '../hooks/useActivity'
 import { useTimer } from '../hooks/useTimer'
 import { MODE_COLOR } from '../lib/timerDisplay'
 import TimerRing from '../components/TimerRing'
@@ -11,6 +13,7 @@ interface Props {
   hook: ReturnType<typeof useTimer>
   pinnedTask: Task | null
   pinnedTaskLabel: string | null
+  pinnedTaskHasChildren: boolean
   onUnpinTask: () => void
   onCompletePinnedTask: () => void
   onAdvancePinnedTask: () => void
@@ -21,11 +24,13 @@ export default function TimerPanel({
   hook,
   pinnedTask,
   pinnedTaskLabel,
+  pinnedTaskHasChildren,
   onUnpinTask,
   onCompletePinnedTask,
   onAdvancePinnedTask,
   minimized,
 }: Props) {
+  const { now } = useActivity()
   const { state, start, pause, reset, skip, setTimer } = hook
 
   const color = MODE_COLOR[state.mode]
@@ -39,7 +44,11 @@ export default function TimerPanel({
 
       {pinnedTask && (
         <PinnedTaskBanner
+          delegationAction={
+            <DelegationActions key={pinnedTask.id} task={pinnedTask} now={now} timer={state} />
+          }
           label={pinnedTaskLabel ?? ''}
+          hasChildren={pinnedTaskHasChildren}
           onUnpin={onUnpinTask}
           onComplete={onCompletePinnedTask}
           onAdvance={onAdvancePinnedTask}

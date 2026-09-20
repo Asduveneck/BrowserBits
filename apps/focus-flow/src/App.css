@@ -8,7 +8,7 @@
   --surface2: #1e1e24;
   --border: #2a2a30;
   --border2: #3a3a44;
-  --accent: #4895ef;
+  --accent: #e8786d;
   --accent-green: #52b788;
   --accent-red: #e05252;
   --text: #e8e8f0;
@@ -695,6 +695,7 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
 }
 
 .pinned-parent {
@@ -706,15 +707,37 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   margin-bottom: 2px;
+  width: 100%;
+}
+
+.pinned-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
 }
 
 .pinned-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 13px;
   font-weight: 600;
+}
+
+.pinned-warning {
+  flex-shrink: 0;
+  color: var(--accent-red);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  margin-left: 3px;
+  cursor: help;
 }
 .pinned-banner.is-hovered .pinned-text,
 .pinned-banner:focus-within .pinned-text {
@@ -993,4 +1016,214 @@ body {
 }
 .task-preview-more:hover {
   color: var(--accent);
+}
+
+/* Activity and delegation use the same restrained controls as the task outline. */
+.tab-bar {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.text-action {
+  color: var(--text-secondary, #b8b8c4);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 5px 6px;
+  text-align: left;
+}
+.text-action:hover,
+.text-action:focus-visible {
+  color: var(--accent);
+}
+.delegation-controls {
+  position: relative;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+.delegation-detail {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: 240px;
+  z-index: 20;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0008;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border, #33333d);
+  border-radius: 5px;
+}
+.delegation-detail input {
+  min-width: 0;
+  width: 100px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--border, #33333d);
+  padding: 4px;
+}
+.activity-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border, #33333d);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.activity-meta,
+.activity-date,
+.delegation-controls,
+.review-banner {
+  font-family: monospace;
+  color: var(--text-secondary, #b8b8c4);
+  font-size: 10px;
+  line-height: 1.7;
+}
+.activity-date {
+  margin-top: 16px;
+}
+.activity-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 4px 0;
+  border: 1px solid #646471;
+  border-radius: 4px;
+  color: #d4d4de;
+  font: 10px monospace;
+}
+.activity-badge.review {
+  border-color: var(--accent);
+  color: #f3aaa1;
+}
+.activity-badge.delegated {
+  border-style: dashed;
+}
+.activity-copy {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0;
+  font: 11px monospace;
+}
+.activity-menus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.activity-copy summary {
+  cursor: pointer;
+}
+.activity-copy details button {
+  display: block;
+}
+.activity-clear,
+.activity-row-actions button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.activity-clear:hover,
+.activity-clear:focus-visible,
+.activity-row-actions button:last-child:hover,
+.activity-row-actions button:last-child:focus-visible {
+  color: var(--accent-red);
+}
+.activity-row-header,
+.activity-row-actions,
+.activity-editor-actions {
+  display: flex;
+  align-items: center;
+}
+.activity-row-header {
+  justify-content: space-between;
+  gap: 8px;
+}
+.activity-row-actions {
+  flex-shrink: 0;
+  gap: 2px;
+}
+.activity-row-actions button {
+  padding: 2px 4px;
+  font: 13px monospace;
+}
+.activity-row-actions button:first-child:hover,
+.activity-row-actions button:first-child:focus-visible {
+  color: var(--accent);
+}
+.activity-editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  font: 10px monospace;
+}
+.activity-editor label {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+}
+.activity-editor input,
+.activity-editor select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.activity-editor-error {
+  grid-column: 1 / -1;
+  color: var(--accent-red);
+}
+.activity-editor-actions {
+  grid-column: 1 / -1;
+  gap: 4px;
+}
+.review-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border, #33333d);
+}
+.activity-task {
+  padding-left: 0;
+  overflow-wrap: anywhere;
+}
+
+.delegate-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #9b9bab;
+  cursor: pointer;
+  font: 15px monospace;
+}
+.delegate-icon:hover,
+.delegate-icon:focus-visible {
+  color: var(--accent);
+}
+.delegated-status {
+  border: 1px dashed var(--border2);
+  border-radius: 4px;
+  font-size: 10px;
+}
+.task-item:focus-within .pin-btn {
+  opacity: 1;
+}
+/* Keep an opened task menu reachable inside the scrolling outline. */
+.task-list:has(.delegation-detail) {
+  padding-bottom: 150px;
 }

@@ -6,6 +6,8 @@ import {
   toggleTaskChecked,
   taskPinLabel,
   nextPinCandidate,
+  hasTaskChildren,
+  taskProgress,
 } from './taskTree'
 import type { Task } from '../types'
 
@@ -55,6 +57,27 @@ describe('subtreeEnd', () => {
 
   it('is idx + 1 for a leaf task', () => {
     expect(subtreeEnd(TREE, idx(TREE, 'A1'))).toBe(idx(TREE, 'A2'))
+  })
+})
+
+describe('hasTaskChildren', () => {
+  it('distinguishes parents from leaf tasks', () => {
+    expect(hasTaskChildren(TREE, 'A')).toBe(true)
+    expect(hasTaskChildren(TREE, 'B1')).toBe(true)
+    expect(hasTaskChildren(TREE, 'A1')).toBe(false)
+  })
+})
+
+describe('taskProgress', () => {
+  it('does not count blank editor rows', () => {
+    expect(taskProgress([{ ...t('blank', 0), text: '' }])).toEqual({ done: 0, total: 0 })
+  })
+
+  it('counts completed non-blank tasks', () => {
+    expect(taskProgress([t('A', 0, true), t('B', 0), { ...t('blank', 0), text: ' ' }])).toEqual({
+      done: 1,
+      total: 2,
+    })
   })
 })
 
@@ -142,18 +165,17 @@ describe('toggleTaskChecked', () => {
 })
 
 describe('nextPinCandidate', () => {
-  it('picks the next sibling', () => {
+  it('walks through the outline in visible order, including children', () => {
+    expect(nextPinCandidate(TREE, 'A')).toBe('A1')
     expect(nextPinCandidate(TREE, 'A1')).toBe('A2')
+    expect(nextPinCandidate(TREE, 'B')).toBe('B1')
+    expect(nextPinCandidate(TREE, 'B1')).toBe('B1a')
     expect(nextPinCandidate(TREE, 'B1a')).toBe('B1b')
   })
 
-  it('walks up to the parent’s next sibling when the completed task was the last child', () => {
-    expect(nextPinCandidate(TREE, 'A2')).toBe('B') // last child of A -> A's next sibling
-    expect(nextPinCandidate(TREE, 'B1b')).toBe('B2') // last child of B1 -> B1's next sibling
-  })
-
-  it('walks up multiple levels as needed', () => {
-    // Completing B2 exhausts B's children -> B's next sibling C
+  it('continues to the next item after a subtree', () => {
+    expect(nextPinCandidate(TREE, 'A2')).toBe('B')
+    expect(nextPinCandidate(TREE, 'B1b')).toBe('B2')
     expect(nextPinCandidate(TREE, 'B2')).toBe('C')
   })
 
@@ -172,8 +194,13 @@ describe('nextPinCandidate', () => {
     expect(nextPinCandidate(tasks, 'D')).toBeNull()
   })
 
-  it('returns null when nothing is left', () => {
-    expect(nextPinCandidate(TREE, 'C')).toBeNull()
+  it('wraps from the last task to the first eligible task', () => {
+    expect(nextPinCandidate(TREE, 'C')).toBe('A')
+  })
+
+  it('returns null when every other task is checked', () => {
+    const tasks = [t('A', 0, true), t('B', 0)]
+    expect(nextPinCandidate(tasks, 'B')).toBeNull()
   })
 
   it('returns null for an unknown id', () => {

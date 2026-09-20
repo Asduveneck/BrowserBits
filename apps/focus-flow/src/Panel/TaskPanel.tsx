@@ -2,18 +2,23 @@
 import { Fragment, useState, useRef, useEffect, useCallback, type KeyboardEvent } from 'react'
 import { useTasks } from '../hooks/useTasks'
 import { useTaskDragReorder } from '../hooks/useTaskDragReorder'
-import type { Task } from '../types'
+import { DelegationActions } from '../components/DelegationActions'
+import { useActivity } from '../hooks/useActivity'
+import type { Task, TimerState } from '../types'
+import { taskProgress } from '../lib/taskTree'
 
 interface Props {
+  timer: TimerState
   onPinTask: (id: string | null) => void
   pinnedTaskId: string | null
   hook: ReturnType<typeof useTasks>
 }
 
-export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
+export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Props) {
+  const { now } = useActivity()
   const {
     tasks,
-    done,
+    loaded,
     addTask,
     updateTask,
     deleteTask,
@@ -90,15 +95,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
     setShowImport(false)
   }
 
-  const total = tasks.length
+  const { done, total } = taskProgress(tasks)
   const pct = total > 0 ? (done / total) * 100 : 0
 
   useEffect(() => {
-    if (tasks.length === 0 && !showImport) {
+    if (loaded && tasks.length === 0 && !showImport) {
       const newId = addTask('', 0)
       setFocusId(newId)
     }
-  }, [tasks.length, showImport])
+  }, [loaded, tasks.length, showImport, addTask])
 
   return (
     <div className="panel">
@@ -221,6 +226,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook }: Props) {
                   onFocus={() => setFocusId(task.id)}
                 />
 
+                <DelegationActions task={task} now={now} timer={timer} />
                 {/* Pin button — only visible on hover */}
                 {!task.checked && (
                   <button

@@ -1,6 +1,7 @@
 // src/components/Icon.tsx
 const GLYPHS = {
   done: '✓',
+  delegate: '↗',
   next: '⇥',
   unpin: '×',
 } as const

@@ -24,19 +24,27 @@ function storageGet(cb: (tasks: Task[] | undefined) => void) {
 
 function storageSet(tasks: Task[]) {
   if (hasExtStorage) {
-    chrome.storage.local.set({ tasks })
+    void chrome.runtime.sendMessage({ type: 'SET_TASKS', tasks })
   } else {
     localStorage.setItem('ff_tasks', JSON.stringify(tasks))
   }
 }
 
 export function useTasks() {
+  const [loaded, setLoaded] = useState(false)
   const [tasks, setTasksRaw] = useState<Task[]>([])
 
   useEffect(() => {
     storageGet((saved) => {
       if (saved) setTasksRaw(saved)
+      setLoaded(true)
     })
+    if (!hasExtStorage) return
+    const listener = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes.tasks) setTasksRaw(changes.tasks.newValue ?? [])
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
   }, [])
 
   const persist = useCallback((next: Task[]) => {
@@ -170,6 +178,7 @@ export function useTasks() {
   const done = tasks.filter((t) => t.checked).length
 
   return {
+    loaded,
     tasks,
     done,
     addTask,
