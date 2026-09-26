@@ -145,6 +145,9 @@ importers:
 
   apps/focus-flow:
     dependencies:
+      '@browserbits/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.2.4
         version: 19.2.8
@@ -223,7 +226,7 @@ importers:
   packages/ui:
     dependencies:
       react:
-        specifier: ^18.3.1
+        specifier: '>=18.3.1 <20'
         version: 18.3.1
     devDependencies:
       '@types/react':

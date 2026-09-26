@@ -28,8 +28,14 @@ export function applyTick(state: TimerState): { next: TimerState; sessionEnded: 
  */
 export function applySessionEnd(state: TimerState): TimerState {
   if (state.mode !== 'work') {
-    // Break ended — always just stop; no auto-advance to work
-    return { ...state, running: false }
+    // Queue a fresh focus session, but never start it automatically.
+    return {
+      ...state,
+      running: false,
+      mode: 'work',
+      total: state.workDuration,
+      remaining: state.workDuration,
+    }
   }
 
   const sessionsCompleted = state.sessionsCompleted + 1

@@ -1,8 +1,16 @@
 // background.ts  (compiled to background.js)
-import type { TimerState, BgMessage, TimerMode, WorkSession, Task } from './types'
+import type {
+  TimerState,
+  BgMessage,
+  TimerMode,
+  WorkSession,
+  Task,
+  HealthyBreakSettings,
+} from './types'
 import { applyTick, applySessionEnd } from './timer-logic'
 import { normalizeSession, taskSnapshot } from './lib/activity'
 import type { ActivityKind, DelegationSession, ReviewState } from './types'
+import { DEFAULT_HEALTHY_BREAK_SETTINGS, normalizeHealthyBreakSettings } from './lib/healthyBreaks'
 
 function uid() {
   return Math.random().toString(36).slice(2, 10)
@@ -37,6 +45,7 @@ const DURATION_KEY_FOR_MODE: Record<TimerMode, DurationKey> = {
 }
 
 let state: TimerState = { ...DEFAULT_STATE }
+let healthyBreakSettings: HealthyBreakSettings = { ...DEFAULT_HEALTHY_BREAK_SETTINGS }
 let detachedWindowId: number | null = null
 
 // ── Work session tracking ────────────────────────────────────────────────────
@@ -171,10 +180,11 @@ function saveState() {
 }
 
 async function loadState() {
-  const data = await chrome.storage.local.get('timerState')
+  const data = await chrome.storage.local.get(['timerState', 'healthyBreakSettings'])
   if (data.timerState) {
     state = { ...DEFAULT_STATE, ...data.timerState, running: false }
   }
+  healthyBreakSettings = normalizeHealthyBreakSettings(data.healthyBreakSettings)
   updateBadge()
 }
 
@@ -237,6 +247,45 @@ function maybeNotify(title: string, message: string) {
   })
 }
 
+async function playBreakSound() {
+  try {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: [chrome.offscreen.Reason.AUDIO_PLAYBACK],
+      justification: 'Play the user-selected loud break-end alert.',
+    })
+  } catch {
+    // A single offscreen document may already exist.
+  }
+  chrome.runtime.sendMessage({ type: 'PLAY_BREAK_SOUND' }).catch(() => {})
+}
+
+function notifyBreakEnd() {
+  const level = healthyBreakSettings.notificationLevel
+  chrome.notifications.create(`ff-${Date.now()}`, {
+    type: 'basic',
+    iconUrl: 'icons/icon48.png',
+    title: 'Break over',
+    message: 'Return when you are ready. Your next focus session is paused.',
+    priority: level === 'loud' ? 2 : 0,
+    silent: level === 'quiet',
+  })
+  if (level === 'loud') void playBreakSound()
+}
+
+async function openBreakTab() {
+  const url = chrome.runtime.getURL('break.html')
+  const existing = await chrome.tabs.query({ url })
+  if (existing[0]?.id != null) {
+    await chrome.tabs.update(existing[0].id, { active: true })
+    if (existing[0].windowId != null) {
+      await chrome.windows.update(existing[0].windowId, { focused: true })
+    }
+    return
+  }
+  await chrome.tabs.create({ url })
+}
+
 // ── Alarm tick ───────────────────────────────────────────────────────────────
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   await ready
@@ -257,13 +306,15 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 })
 
 function handleSessionEnd() {
-  const isWork = state.mode === 'work'
+  const completedMode = state.mode
+  const isWork = completedMode === 'work'
 
   // Notify first (before state mutates so notificationSetting is still readable)
   if (isWork) {
     maybeNotify('Focus session complete!', "Great work. Take a break when you're ready.")
   } else {
-    maybeNotify('Break over!', 'Ready for the next focus session?')
+    if (healthyBreakSettings.enabled) notifyBreakEnd()
+    else maybeNotify('Break over!', 'Ready for the next focus session?')
   }
 
   state = applySessionEnd(state)
@@ -279,7 +330,7 @@ function handleSessionEnd() {
 
   saveState()
   // SESSION_COMPLETE signals a natural session end (not a skip or manual change)
-  broadcast({ type: 'SESSION_COMPLETE', state: { ...state } })
+  broadcast({ type: 'SESSION_COMPLETE', state: { ...state }, completedMode })
   updateBadge()
 }
 
@@ -398,6 +449,23 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         sendResponse({ state: { ...state } })
         break
 
+      case 'GET_HEALTHY_BREAK_SETTINGS':
+        sendResponse({ settings: healthyBreakSettings })
+        break
+
+      case 'SET_HEALTHY_BREAK_SETTINGS':
+        healthyBreakSettings = normalizeHealthyBreakSettings({
+          ...healthyBreakSettings,
+          ...msg.payload,
+        })
+        chrome.storage.local.set({ healthyBreakSettings })
+        sendResponse({ settings: healthyBreakSettings })
+        break
+
+      case 'PLAY_BREAK_SOUND':
+        sendResponse({})
+        break
+
       case 'GET_WINDOW_ID':
         sendResponse({ windowId: detachedWindowId })
         break
@@ -426,6 +494,13 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         }
         updateBadge()
         saveState()
+        if (
+          state.mode !== 'work' &&
+          healthyBreakSettings.enabled &&
+          healthyBreakSettings.openBreakTab
+        ) {
+          void openBreakTab()
+        }
         sendResponse({ state: { ...state } })
         break
 

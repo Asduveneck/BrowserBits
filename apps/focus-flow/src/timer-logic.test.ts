@@ -162,7 +162,7 @@ describe('applySessionEnd — overtime', () => {
 
 // ── applySessionEnd — break sessions ──────────────────────────────────────
 
-describe('applySessionEnd — break sessions always stop', () => {
+describe('applySessionEnd — break sessions queue paused focus', () => {
   it('stops when short break ends regardless of completionBehavior', () => {
     const breakState: TimerState = {
       ...BASE,
@@ -173,7 +173,8 @@ describe('applySessionEnd — break sessions always stop', () => {
     }
     const result = applySessionEnd(breakState)
     expect(result.running).toBe(false)
-    expect(result.mode).toBe('short_break')
+    expect(result.mode).toBe('work')
+    expect(result.remaining).toBe(BASE.workDuration)
   })
 
   it('stops when long break ends regardless of completionBehavior', () => {
@@ -186,7 +187,7 @@ describe('applySessionEnd — break sessions always stop', () => {
     }
     const result = applySessionEnd(breakState)
     expect(result.running).toBe(false)
-    expect(result.mode).toBe('long_break')
+    expect(result.mode).toBe('work')
   })
 
   it('does not increment sessionsCompleted for breaks', () => {

@@ -50,13 +50,13 @@ export function useTimer() {
 
   // Listen for ticks / session changes pushed from background
   useEffect(() => {
-    const handler = (msg: { type: string; state?: TimerState }) => {
+    const handler = (msg: { type: string; state?: TimerState; completedMode?: string }) => {
       if (msg.type === 'TICK' || msg.type === 'SESSION_CHANGE') {
         if (msg.state) setState(msg.state)
       } else if (msg.type === 'SESSION_COMPLETE') {
         if (msg.state) {
           setState(msg.state)
-          if (msg.state.notificationSetting === 'sound') {
+          if (msg.completedMode === 'work' && msg.state.notificationSetting === 'sound') {
             playBeep()
           }
         }

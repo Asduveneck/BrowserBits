@@ -2,11 +2,13 @@
 import { DelegationActions } from '../components/DelegationActions'
 import { useActivity } from '../hooks/useActivity'
 import { useTimer } from '../hooks/useTimer'
+import { useHealthyBreaks } from '../hooks/useHealthyBreaks'
 import { MODE_COLOR } from '../lib/timerDisplay'
 import TimerRing from '../components/TimerRing'
 import SessionDots from '../components/SessionDots'
 import DurationPicker from '../components/DurationPicker'
 import PinnedTaskBanner from '../components/PinnedTaskBanner'
+import { BreakSuggestionsBanner } from '../components/BreakSuggestionsBanner'
 import type { Task } from '../types'
 
 interface Props {
@@ -31,18 +33,22 @@ export default function TimerPanel({
   minimized,
 }: Props) {
   const { now } = useActivity()
+  const { settings: healthyBreaks } = useHealthyBreaks()
   const { state, start, pause, reset, skip, setTimer } = hook
 
   const color = MODE_COLOR[state.mode]
   const workMin = Math.round(state.workDuration / 60)
   const sessionCount = state.longBreakEnabled ? state.longBreakAfter : 5
   const sessionPos = state.sessionsCompleted % sessionCount
+  const showBreakSuggestions = healthyBreaks.enabled && state.mode !== 'work'
 
   return (
     <div className="panel">
       <TimerRing state={state} />
 
-      {pinnedTask && (
+      {showBreakSuggestions ? (
+        <BreakSuggestionsBanner suggestions={healthyBreaks.suggestions} />
+      ) : pinnedTask ? (
         <PinnedTaskBanner
           delegationAction={
             <DelegationActions key={pinnedTask.id} task={pinnedTask} now={now} timer={state} />
@@ -53,7 +59,7 @@ export default function TimerPanel({
           onComplete={onCompletePinnedTask}
           onAdvance={onAdvancePinnedTask}
         />
-      )}
+      ) : null}
 
       <div className="controls">
         <button className="ctrl-btn" onClick={reset} title="Reset">

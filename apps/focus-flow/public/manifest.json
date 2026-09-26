@@ -3,7 +3,7 @@
   "name": "Focus Flow",
   "version": "1.0.0",
   "description": "Pomodoro timer + nested task list for deep work",
-  "permissions": ["storage", "notifications", "alarms"],
+  "permissions": ["storage", "notifications", "alarms", "offscreen"],
   "action": {
     "default_popup": "index.html",
     "default_icon": {

@@ -5,6 +5,7 @@ A minimal Chrome extension for deep work. Combines a Pomodoro timer with a neste
 ## Features
 
 - **Pomodoro timer** — focus sessions with configurable duration (15–45 min + custom), automatic short and long breaks, session dots to track your cycle
+- **Healthy breaks** — an optional, minimal full-page break timer with editable screen-free suggestions and quiet, normal, or loud break-end alerts
 - **Nested task list** — unlimited depth, inline editing, Tab to indent/outdent, drag-to-reorder, markdown import
 - **Cross-panel visibility** — the timer tab shows an expandable preview of your top 3 tasks; the task tab shows a compact mini-timer bar when a session is running
 - **Pin a task** — pin any task to a banner in the timer tab so you stay focused on one thing
@@ -54,6 +55,18 @@ refresh icon on the extension card in `chrome://extensions`.
 - The ring drains as time passes; session dots fill in as you complete focus blocks
 - Enable the **Long break** toggle to automatically take a longer break after N sessions
 
+### Healthy breaks
+
+- Open the detached window and expand **Settings → Healthy breaks** to enable the feature
+- Choose whether starting a break opens the full-page break tab automatically
+- Show or hide the built-in Water, Stretch, Walk, and Look into the distance suggestions, or add your own
+- Choose a quiet, normal, or loud break-end alert
+- A completed break queues a fresh focus session but never starts it automatically
+- During a break, enabled suggestions replace the pinned-task banner; the pinned task remains selected and returns in Focus mode
+
+Healthy Breaks adds the narrowly scoped `offscreen` permission so the service worker can play
+the user-selected loud alert when no Focus Flow window is open.
+
 ### Tasks
 
 - Type a task and press **Enter** to add the next one
@@ -86,10 +99,13 @@ src/
   types/index.ts       # Shared TypeScript types
   hooks/
     useTimer.ts        # Communicates with background via chrome.runtime.sendMessage
+    useHealthyBreaks.ts # Loads and updates healthy-break preferences
     useTasks.ts        # Task CRUD, persisted to chrome.storage.local
     usePinnedTask.ts   # Pinned task state, synced via chrome.storage.onChanged
   components/
     TimerPanel.tsx     # Ring, controls, duration chips, session dots, long break config
+    HealthyBreakSettings.tsx # Suggestions and break-end alerts
+  BreakPage.tsx        # Minimal full-page break experience
     TaskPanel.tsx      # Task list, editing, indent, drag-to-reorder, import
   App.tsx              # Shell — owns hooks, renders both panels + cross-panel UI
   App.css              # All styles

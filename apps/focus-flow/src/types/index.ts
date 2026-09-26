@@ -5,6 +5,21 @@ export type TimerMode = 'work' | 'short_break' | 'long_break'
 export type NotificationSetting = 'off' | 'quiet' | 'sound'
 export type CompletionBehavior = 'stop' | 'add-five' | 'overtime'
 export type PinAdvanceBehavior = 'ask' | 'auto-advance'
+export type BreakNotificationLevel = 'quiet' | 'normal' | 'loud'
+
+export interface BreakSuggestion {
+  id: string
+  label: string
+  enabled: boolean
+  builtIn: boolean
+}
+
+export interface HealthyBreakSettings {
+  enabled: boolean
+  openBreakTab: boolean
+  notificationLevel: BreakNotificationLevel
+  suggestions: BreakSuggestion[]
+}
 
 export interface TimerState {
   running: boolean
@@ -83,6 +98,9 @@ export type BgMessage =
   | { type: 'RESET' }
   | { type: 'SKIP' }
   | { type: 'SET_TIMER'; payload: Partial<TimerState> }
+  | { type: 'GET_HEALTHY_BREAK_SETTINGS' }
+  | { type: 'SET_HEALTHY_BREAK_SETTINGS'; payload: Partial<HealthyBreakSettings> }
+  | { type: 'PLAY_BREAK_SOUND' }
   | { type: 'OPEN_WINDOW' }
   | { type: 'GET_WINDOW_ID' }
   | { type: 'CLEAR_ACTIVITY_HISTORY' }
@@ -91,9 +109,10 @@ export type BgMessage =
   | { type: 'DELETE_DELEGATION_SESSION'; id: string }
   | { type: 'UPDATE_DELEGATION_SESSION'; session: DelegationSession }
 
-export type BgResponse = { state: TimerState } | { windowId: number | null }
+export type BgResponse =
+  { state: TimerState } | { settings: HealthyBreakSettings } | { windowId: number | null }
 
 export type BgPush =
   | { type: 'TICK'; state: TimerState }
   | { type: 'SESSION_CHANGE'; state: TimerState }
-  | { type: 'SESSION_COMPLETE'; state: TimerState }
+  | { type: 'SESSION_COMPLETE'; state: TimerState; completedMode: TimerMode }

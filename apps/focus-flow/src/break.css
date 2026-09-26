@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap');
+
+:root {
+  color-scheme: dark;
+  font-family: 'DM Mono', monospace;
+  background: #0f0f11;
+  color: #e8e8f0;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+button {
+  font: inherit;
+}
+.break-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+.break-eyebrow {
+  margin: 0 0 22px;
+  color: #52b788;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.break-page h1 {
+  max-width: 760px;
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(36px, 7vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+.break-subtitle {
+  margin: 24px 0 0;
+  color: #898995;
+}
+.break-time {
+  margin-top: 42px;
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(52px, 10vw, 112px);
+  font-variant-numeric: tabular-nums;
+  color: #52b788;
+}
+.break-suggestions {
+  max-width: 900px;
+  margin: 34px 0 0;
+  color: #898995;
+  font-size: clamp(14px, 2vw, 20px);
+  line-height: 1.8;
+}
+.break-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 42px;
+}
+.break-button {
+  border: 1px solid #52b788;
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: #52b788;
+  color: #0f0f11;
+  cursor: pointer;
+}
+.break-button.secondary {
+  background: transparent;
+  color: #898995;
+  border-color: #35353d;
+}
+.break-button:hover {
+  filter: brightness(1.12);
+}
