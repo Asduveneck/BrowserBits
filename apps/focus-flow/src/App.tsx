@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import TimerPanel from './Panel/TimerPanel'
 import TaskPanel from './Panel/TaskPanel'
-import ParkingListPanel from './Panel/ParkingListPanel'
+import { ParkingListPanel } from './Panel/ParkingListPanel'
 import SettingsPanel from './Panel/SettingsPanel'
 import TaskPreview from './components/TaskPreview'
 import MiniTimerBar from './components/MiniTimerBar'
@@ -71,7 +71,7 @@ export default function App() {
           >
             Activity
           </button>
-          {isDetached && (
+          {
             <>
               <button
                 className={`tab-btn${tab === 'parking' ? ' active' : ''}`}
@@ -86,7 +86,7 @@ export default function App() {
                 ⚙ Settings
               </button>
             </>
-          )}
+          }
         </div>
       </div>
 
@@ -135,7 +135,7 @@ export default function App() {
           />
         </div>
 
-        {isDetached && (
+        {
           <>
             <div hidden={tab !== 'parking'}>
               <ParkingListPanel />
@@ -150,7 +150,7 @@ export default function App() {
               />
             </div>
           </>
-        )}
+        }
       </div>
     </div>
   )

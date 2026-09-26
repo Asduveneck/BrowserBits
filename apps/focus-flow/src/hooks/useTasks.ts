@@ -40,11 +40,13 @@ export function useTasks() {
       setLoaded(true)
     })
     if (!hasExtStorage) return
-    const listener = (changes: Record<string, chrome.storage.StorageChange>) => {
-      if (changes.tasks) setTasksRaw(changes.tasks.newValue ?? [])
+    const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && changes.tasks) {
+        setTasksRaw((changes.tasks.newValue as Task[] | undefined) ?? [])
+      }
     }
-    chrome.storage.onChanged.addListener(listener)
-    return () => chrome.storage.onChanged.removeListener(listener)
+    chrome.storage.onChanged.addListener(changed)
+    return () => chrome.storage.onChanged.removeListener(changed)
   }, [])
 
   const persist = useCallback((next: Task[]) => {

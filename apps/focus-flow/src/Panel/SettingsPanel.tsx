@@ -2,6 +2,7 @@
 import { useTimer } from '../hooks/useTimer'
 import { NOTIFICATION_LABELS, COMPLETION_LABELS } from '../lib/timerDisplay'
 import SettingRow from '../components/SettingRow'
+import { ParkingShortcutSetting } from '../components/ParkingShortcutSetting'
 import type { NotificationSetting, CompletionBehavior, PinAdvanceBehavior } from '../types'
 
 const SHORT_BREAK_DURATIONS = [5, 10, 15, 20]
@@ -31,6 +32,7 @@ export default function SettingsPanel({
 
   return (
     <div className="panel">
+      <ParkingShortcutSetting />
       <SettingRow label="Long break" sub={`after ${state.longBreakAfter} sessions`}>
         <select
           className="sel"

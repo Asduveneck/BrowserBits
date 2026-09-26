@@ -46,6 +46,7 @@ beforeEach(async () => {
       },
       sendMessage: vi.fn(async () => {}),
     },
+    commands: { onCommand: { addListener: vi.fn() } },
     windows: { onRemoved: { addListener: vi.fn() } },
     action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn() },
     alarms: { onAlarm: { addListener: vi.fn() }, create: vi.fn(), clear: vi.fn() },
@@ -192,4 +193,21 @@ it('updates a completed delegation through the background worker', async () => {
     startedAt: 110000,
     endedAt: 150000,
   })
+})
+
+it('promotes parking items to the bottom without disturbing active work or delegation', async () => {
+  await send({ type: 'START' })
+  await send({ type: 'DELEGATE', taskId: 'B', assignee: 'AI' })
+  const active = structuredClone(data.activeWorkSegment)
+  await send({ type: 'PARKING_ADD', text: ' Later ' })
+  const items = data.parkingItems as { id: string; text: string }[]
+  expect(items[0].text).toBe('Later')
+  await send({ type: 'PARKING_PROMOTE', id: items[0].id })
+  const updated = data.tasks as Task[]
+  expect(updated.at(-1)).toMatchObject({ text: 'Later', depth: 0, checked: false })
+  expect(updated[1].delegation?.assignee).toBe('AI')
+  expect(data.activeWorkSegment).toEqual(active)
+  expect(data.parkingItems).toEqual([])
+  await send({ type: 'PARKING_PROMOTE', id: items[0].id })
+  expect(data.tasks).toHaveLength(4)
 })

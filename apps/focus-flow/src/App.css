@@ -1227,3 +1227,17 @@ body {
 .task-list:has(.delegation-detail) {
   padding-bottom: 150px;
 }
+.parking-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.parking-capture {
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+  padding: 8px;
+}
+.parking-capture:focus-within {
+  border-color: var(--accent);
+}

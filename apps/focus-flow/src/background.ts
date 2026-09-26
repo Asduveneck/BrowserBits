@@ -7,6 +7,11 @@ import type { ActivityKind, DelegationSession, ReviewState } from './types'
 function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
+import './parking-background'
+import { applyParkingAction } from './lib/parking'
+import type { ParkingItem } from './types'
+
+let parkingPending = Promise.resolve()
 
 const DEFAULT_STATE: TimerState = {
   running: false,
@@ -287,6 +292,26 @@ function broadcast(msg: object) {
 chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r: any) => void) => {
   void ready.then(() => {
     switch (msg.type) {
+      case 'PARKING_ADD':
+      case 'PARKING_EDIT':
+      case 'PARKING_DELETE':
+      case 'PARKING_PROMOTE':
+        parkingPending = parkingPending
+          .then(async () => {
+            const saved = await chrome.storage.local.get('parkingItems')
+            const next = applyParkingAction(
+              (saved.parkingItems as ParkingItem[] | undefined) ?? [],
+              cachedTasks,
+              msg,
+              crypto.randomUUID(),
+            )
+            if (next.tasks) applyTasks(next.tasks)
+            await chrome.storage.local.set(next.tasks ? { ...next, tasks: cachedTasks } : next)
+            sendResponse({ ok: true })
+          })
+          .catch(() => sendResponse({ ok: false }))
+        break
+
       case 'SET_TASKS':
         applyTasks(msg.tasks)
         chrome.storage.local.set({

@@ -6,6 +6,7 @@ import { DelegationActions } from '../components/DelegationActions'
 import { useActivity } from '../hooks/useActivity'
 import type { Task, TimerState } from '../types'
 import { taskProgress } from '../lib/taskTree'
+import { ListTextInput } from '../components/ListTextInput'
 
 interface Props {
   timer: TimerState
@@ -213,12 +214,10 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                   {task.checked && <span className="check-mark">✓</span>}
                 </button>
 
-                <input
+                <ListTextInput
                   ref={(el) => {
                     inputRefs.current[task.id] = el
                   }}
-                  className="task-input"
-                  type="text"
                   value={task.text}
                   placeholder="Task…"
                   onChange={(e) => updateTask(task.id, { text: e.target.value })}

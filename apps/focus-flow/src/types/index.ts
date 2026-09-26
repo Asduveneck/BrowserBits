@@ -59,8 +59,19 @@ export interface WorkSession {
 export interface DelegationSession extends Omit<WorkSession, 'kind'> {
   assignee: string
 }
+export interface ParkingItem {
+  id: string
+  text: string
+}
+
+export type ParkingAction =
+  | { type: 'PARKING_ADD'; text: string }
+  | { type: 'PARKING_EDIT'; id: string; text: string }
+  | { type: 'PARKING_DELETE'; id: string }
+  | { type: 'PARKING_PROMOTE'; id: string }
 
 export type BgMessage =
+  | ParkingAction
   | { type: 'SET_TASKS'; tasks: Task[] }
   | { type: 'DELEGATE'; taskId: string; assignee: string }
   | { type: 'END_DELEGATION'; taskId: string; resume?: boolean }
