@@ -47,7 +47,7 @@ export function ParkingListPanel() {
                   className="icon-btn"
                   type="button"
                   aria-label="Cancel edit"
-                  title="Cancel edit and restore original text"
+                  data-tooltip="Cancel edit and restore original text"
                   onClick={() => setEditingId(null)}
                 >
                   ↺
@@ -59,7 +59,7 @@ export function ParkingListPanel() {
                 <button
                   className="icon-btn"
                   type="button"
-                  title="Edit parking item"
+                  data-tooltip="Edit parking item"
                   aria-label={`Edit ${item.text}`}
                   onClick={() => {
                     setEditingId(item.id)
@@ -71,7 +71,7 @@ export function ParkingListPanel() {
                 <button
                   className="icon-btn"
                   type="button"
-                  title="Promote to bottom of tasks"
+                  data-tooltip="Promote to bottom of tasks"
                   aria-label={`Promote ${item.text} to task`}
                   disabled={busy}
                   onClick={async () => {
@@ -85,7 +85,7 @@ export function ParkingListPanel() {
                 <button
                   className="icon-btn danger"
                   type="button"
-                  title="Delete parking item"
+                  data-tooltip="Delete parking item"
                   aria-label={`Delete ${item.text}`}
                   disabled={busy}
                   onClick={() => void mutate({ type: 'PARKING_DELETE', id: item.id })}

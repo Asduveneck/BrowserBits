@@ -21,7 +21,8 @@ export default function MiniTimerBar({ state, onPause }: Props) {
       <button
         className="mini-timer-btn"
         onClick={onPause}
-        title="Pause timer"
+        data-tooltip="Pause timer"
+        aria-label="Pause timer"
         style={{ borderColor: `${color}44`, color }}
       >
         ⏸

@@ -35,7 +35,7 @@ export function DelegationActions({
         <>
           <button
             className="delegate-icon delegated-status"
-            title={`Delegated to ${task.delegation.assignee} · ${formatDuration(now - task.delegation.startedAt)} — Check status`}
+            data-tooltip={`Delegated to ${task.delegation.assignee} · ${formatDuration(now - task.delegation.startedAt)} — Check status`}
             aria-label="Check status"
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
@@ -78,7 +78,7 @@ export function DelegationActions({
         <>
           <button
             className="delegate-icon"
-            title="Delegate task"
+            data-tooltip="Delegate task"
             aria-label="Delegate task"
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}

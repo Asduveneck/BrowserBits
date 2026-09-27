@@ -1,0 +1,63 @@
+/* src/theme.css
+ *
+ * Color tokens shared by every Focus Flow page. Dark is the default; light
+ * applies when the user picks it, or picks "system" on a light-mode OS.
+ * The data-theme attribute is set by src/initTheme.ts ("system" removes it).
+ */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f0f11;
+  --surface: #18181c;
+  --surface2: #1e1e24;
+  --border: #2a2a30;
+  --border2: #3a3a44;
+  --accent: #e8786d;
+  --accent-green: #52b788;
+  --accent-red: #e05252;
+  --text: #e8e8f0;
+  --text-secondary: #b8b8c4;
+  --muted: #6b6b7a;
+  --muted2: #3d3d48;
+  --accent-text: #f3aaa1;
+  --danger-text: #ff9c95;
+  --link: #a9bdf1;
+  --shadow: rgba(0, 0, 0, 0.53);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface2: #efede8;
+  --border: #e3e0d9;
+  --border2: #cfcbc2;
+  --text: #1d1d22;
+  --text-secondary: #55535c;
+  --muted: #75737d;
+  --muted2: #bdb9b0;
+  --accent-text: #b8483d;
+  --danger-text: #c23434;
+  --link: #2f64c4;
+  --shadow: rgba(40, 30, 20, 0.14);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface2: #efede8;
+    --border: #e3e0d9;
+    --border2: #cfcbc2;
+    --text: #1d1d22;
+    --text-secondary: #55535c;
+    --muted: #75737d;
+    --muted2: #bdb9b0;
+    --accent-text: #b8483d;
+    --danger-text: #c23434;
+    --link: #2f64c4;
+    --shadow: rgba(40, 30, 20, 0.14);
+  }
+}

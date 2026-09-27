@@ -113,12 +113,18 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
           <span style={{ color: 'var(--accent-green)' }}>{done}</span>/{total} done
         </span>
         <div className="task-actions">
-          <button className="icon-btn" title="Uncheck all" onClick={uncheckAll}>
+          <button
+            className="icon-btn"
+            data-tooltip="Uncheck all"
+            aria-label="Uncheck all"
+            onClick={uncheckAll}
+          >
             ↺
           </button>
           <button
             className="icon-btn"
-            title="Import markdown"
+            data-tooltip="Import markdown"
+            aria-label="Import markdown"
             onClick={() => setShowImport((v) => !v)}
             style={showImport ? { color: 'var(--accent)' } : {}}
           >
@@ -126,7 +132,8 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
           </button>
           <button
             className="icon-btn danger"
-            title="Clear all"
+            data-tooltip="Clear all"
+            aria-label="Clear all"
             onClick={() => {
               if (confirm('Clear all tasks?')) clearAll()
             }}
@@ -200,7 +207,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                 {/* Drag handle */}
                 <span
                   className="drag-handle"
-                  title="Drag to reorder"
+                  data-tooltip="Drag to reorder"
                   onPointerDown={(e) => onDragHandlePointerDown(e, task.id)}
                 >
                   ⠿
@@ -230,7 +237,8 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                 {!task.checked && (
                   <button
                     className={`pin-btn${isPinned ? ' active' : ''}`}
-                    title={isPinned ? 'Unpin from timer' : 'Pin to timer'}
+                    data-tooltip={isPinned ? 'Unpin from timer' : 'Pin to timer'}
+                    aria-label={isPinned ? 'Unpin from timer' : 'Pin to timer'}
                     onClick={() => onPinTask(isPinned ? null : task.id)}
                   >
                     ◎

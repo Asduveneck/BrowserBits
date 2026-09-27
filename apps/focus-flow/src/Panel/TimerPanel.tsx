@@ -62,7 +62,7 @@ export default function TimerPanel({
       ) : null}
 
       <div className="controls">
-        <button className="ctrl-btn" onClick={reset} title="Reset">
+        <button className="ctrl-btn" onClick={reset} data-tooltip="Reset" aria-label="Reset">
           ↺
         </button>
         <button
@@ -72,7 +72,7 @@ export default function TimerPanel({
         >
           {state.running ? '⏸' : '▶'}
         </button>
-        <button className="ctrl-btn" onClick={skip} title="Skip">
+        <button className="ctrl-btn" onClick={skip} data-tooltip="Skip" aria-label="Skip">
           ⏭
         </button>
       </div>

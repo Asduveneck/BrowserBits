@@ -32,7 +32,7 @@ export default function SessionDots({
       <button
         type="button"
         className="icon-btn"
-        title="Reset session count"
+        data-tooltip="Reset session count"
         aria-label="Reset session count"
         disabled={sessionsCompleted === 0}
         onClick={onReset}

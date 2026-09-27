@@ -14,9 +14,19 @@ import { useMinimizeFocusSetting } from './hooks/useMinimizeFocusSetting'
 import { shouldMinimizeFocusUI } from './lib/focusUi'
 import { ActivityPanel } from './Panel/ActivityPanel'
 import { useActivity } from './hooks/useActivity'
+import { TooltipLayer } from './components/TooltipLayer'
 import './App.css'
 
 type Tab = 'activity' | 'timer' | 'tasks' | 'parking' | 'settings'
+
+// Tabs are icon-only; the label is shown as a tooltip and read by screen readers.
+const TABS: { id: Tab; icon: string; label: string }[] = [
+  { id: 'timer', icon: '⏱', label: 'Timer' },
+  { id: 'tasks', icon: '☑', label: 'Tasks' },
+  { id: 'activity', icon: '📊', label: 'Activity' },
+  { id: 'parking', icon: '🅿', label: 'Parking' },
+  { id: 'settings', icon: '⚙', label: 'Settings' },
+]
 
 export default function App() {
   const { review } = useActivity()
@@ -45,48 +55,28 @@ export default function App() {
         <button
           className="detach-btn"
           onClick={isDetached ? attach : detach}
-          title={isDetached ? 'Close window' : 'Pop out to window'}
+          data-tooltip={isDetached ? 'Close window' : 'Pop out to window'}
+          aria-label={isDetached ? 'Close window' : 'Pop out to window'}
         >
           {isDetached ? '✕' : '⤢'}
         </button>
       </div>
 
       <div className="tab-bar-row">
-        <div className="tab-bar">
-          <button
-            className={`tab-btn${tab === 'timer' ? ' active' : ''}`}
-            onClick={() => setTab('timer')}
-          >
-            ⏱ Timer
-          </button>
-          <button
-            className={`tab-btn${tab === 'tasks' ? ' active' : ''}`}
-            onClick={() => setTab('tasks')}
-          >
-            ☑ Tasks
-          </button>
-          <button
-            className={`tab-btn${tab === 'activity' ? ' active' : ''}`}
-            onClick={() => setTab('activity')}
-          >
-            Activity
-          </button>
-          {
-            <>
-              <button
-                className={`tab-btn${tab === 'parking' ? ' active' : ''}`}
-                onClick={() => setTab('parking')}
-              >
-                🅿 Parking
-              </button>
-              <button
-                className={`tab-btn${tab === 'settings' ? ' active' : ''}`}
-                onClick={() => setTab('settings')}
-              >
-                ⚙ Settings
-              </button>
-            </>
-          }
+        <div className="tab-bar" role="tablist">
+          {TABS.map(({ id, icon, label }) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              aria-label={label}
+              data-tooltip={label}
+              className={`tab-btn${tab === id ? ' active' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              <span aria-hidden="true">{icon}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -152,6 +142,7 @@ export default function App() {
           </>
         }
       </div>
+      <TooltipLayer />
     </div>
   )
 }

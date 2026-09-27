@@ -65,7 +65,7 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
           {sessions.length + delegations.length > 0 && (
             <button
               className="activity-clear"
-              title="Clear all completed activity"
+              data-tooltip="Clear all completed activity"
               aria-label="Clear all completed activity"
               onClick={() => {
                 if (confirm('Clear all completed activity?')) clearHistory()
@@ -92,14 +92,14 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
                   {!r.active && (
                     <div className="activity-row-actions">
                       <button
-                        title="Edit activity"
+                        data-tooltip="Edit activity"
                         aria-label="Edit activity"
                         onClick={() => setEditingId(editingId === r.id ? null : r.id)}
                       >
                         ✎
                       </button>
                       <button
-                        title="Delete activity"
+                        data-tooltip="Delete activity"
                         aria-label="Delete activity"
                         onClick={() => {
                           if (confirm('Delete this activity?')) {

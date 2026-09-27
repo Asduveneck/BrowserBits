@@ -2,7 +2,9 @@ import { BlockingSettingsEditor } from '../components/BlockingSettings'
 import { CollapsibleSection } from '@browserbits/ui'
 import { useTimer } from '../hooks/useTimer'
 import { useHealthyBreaks } from '../hooks/useHealthyBreaks'
+import { useThemeSetting } from '../hooks/useThemeSetting'
 import { NOTIFICATION_LABELS, COMPLETION_LABELS } from '../lib/timerDisplay'
+import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from '../lib/theme'
 import SettingRow from '../components/SettingRow'
 import { ParkingShortcutSetting } from '../components/ParkingShortcutSetting'
 import { HealthyBreakSettingsEditor } from '../components/HealthyBreakSettings'
@@ -32,6 +34,7 @@ export default function SettingsPanel({
 }: Props) {
   const { state, setTimer } = hook
   const healthyBreaks = useHealthyBreaks()
+  const { theme, setTheme } = useThemeSetting()
   return (
     <div className="panel settings-panel">
       <CollapsibleSection title="Timer" defaultOpen>
@@ -118,15 +121,6 @@ export default function SettingsPanel({
           </SettingRow>
         </div>
       </CollapsibleSection>
-      <CollapsibleSection
-        title="Healthy breaks"
-        summary={healthyBreaks.settings.enabled ? 'On' : 'Off'}
-      >
-        <HealthyBreakSettingsEditor hook={healthyBreaks} />
-      </CollapsibleSection>
-      <CollapsibleSection title="Website blocking">
-        <BlockingSettingsEditor />
-      </CollapsibleSection>
       <CollapsibleSection title="Task behavior">
         <div className="settings-stack">
           <SettingRow label="After completing a pinned task" sub="choose the next task behavior">
@@ -145,7 +139,29 @@ export default function SettingsPanel({
           <ParkingShortcutSetting />
         </div>
       </CollapsibleSection>
-      <CollapsibleSection title="Focus interface">
+      <CollapsibleSection
+        title="Healthy breaks"
+        summary={healthyBreaks.settings.enabled ? 'On' : 'Off'}
+      >
+        <HealthyBreakSettingsEditor hook={healthyBreaks} />
+      </CollapsibleSection>
+      <CollapsibleSection title="Website blocking">
+        <BlockingSettingsEditor />
+      </CollapsibleSection>
+      <CollapsibleSection title="Appearance">
+        <SettingRow label="Theme" sub="system follows your OS appearance">
+          <select
+            className="sel"
+            value={theme}
+            onChange={(event) => setTheme(event.target.value as ThemePreference)}
+          >
+            {THEME_PREFERENCES.map((value) => (
+              <option key={value} value={value}>
+                {THEME_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </SettingRow>
         <SettingRow
           label="Minimize timer settings while in Focus"
           sub="hide duration and task list while a focus session is running"

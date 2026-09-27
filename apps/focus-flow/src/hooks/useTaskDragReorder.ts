@@ -37,7 +37,7 @@ export function useTaskDragReorder(
     ghost.style.cssText = `
       position: fixed; left: ${rect.left}px; top: ${rect.top}px;
       width: ${rect.width}px; opacity: 0.85; pointer-events: none;
-      z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      z-index: 9999; box-shadow: 0 8px 24px var(--shadow);
       border-radius: 6px; background: var(--surface2);
       border: 1px solid var(--border2);
     `

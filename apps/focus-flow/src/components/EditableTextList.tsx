@@ -70,7 +70,7 @@ export function EditableTextList({
                   className="icon-btn"
                   type="button"
                   aria-label="Cancel edit"
-                  title="Cancel edit and restore original text"
+                  data-tooltip="Cancel edit and restore original text"
                   onClick={() => setEditingIndex(null)}
                 >
                   ↺
@@ -82,7 +82,7 @@ export function EditableTextList({
                 <button
                   className="icon-btn"
                   type="button"
-                  title={`Edit ${itemLabel}`}
+                  data-tooltip={`Edit ${itemLabel}`}
                   aria-label={`Edit ${item}`}
                   onClick={() => {
                     setEditingIndex(index)
@@ -94,7 +94,7 @@ export function EditableTextList({
                 <button
                   className="icon-btn danger"
                   type="button"
-                  title={`Delete ${itemLabel}`}
+                  data-tooltip={`Delete ${itemLabel}`}
                   aria-label={`Delete ${item}`}
                   onClick={() => onDelete(index)}
                 >
