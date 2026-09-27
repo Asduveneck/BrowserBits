@@ -12,7 +12,8 @@
   "dependencies": {
     "@browserbits/ui": "workspace:*",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "@browserbits/blocker-core": "workspace:*"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.268",

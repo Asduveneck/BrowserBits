@@ -1,3 +1,4 @@
+import { BlockingSettingsEditor } from '../components/BlockingSettings'
 import { CollapsibleSection } from '@browserbits/ui'
 import { useTimer } from '../hooks/useTimer'
 import { useHealthyBreaks } from '../hooks/useHealthyBreaks'
@@ -122,6 +123,9 @@ export default function SettingsPanel({
         summary={healthyBreaks.settings.enabled ? 'On' : 'Off'}
       >
         <HealthyBreakSettingsEditor hook={healthyBreaks} />
+      </CollapsibleSection>
+      <CollapsibleSection title="Website blocking">
+        <BlockingSettingsEditor />
       </CollapsibleSection>
       <CollapsibleSection title="Task behavior">
         <div className="settings-stack">

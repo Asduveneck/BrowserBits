@@ -83,6 +83,7 @@ export default function TimerPanel({
         sessionsCompleted={state.sessionsCompleted}
         longBreakEnabled={state.longBreakEnabled}
         color={color}
+        onReset={() => void setTimer({ sessionsCompleted: 0 })}
       />
 
       {!minimized && (

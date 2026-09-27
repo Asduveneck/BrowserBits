@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { applyTick, applySessionEnd } from './timer-logic'
-import type { TimerState } from './types'
+import type { TimerState } from '../types'
 
 const BASE: TimerState = {
   running: true,

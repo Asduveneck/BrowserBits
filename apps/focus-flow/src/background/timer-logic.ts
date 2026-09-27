@@ -1,7 +1,7 @@
 // src/timer-logic.ts
 // Pure state-transition functions for the Pomodoro timer.
 // Kept separate from background.ts so they can be unit-tested without Chrome globals.
-import type { TimerState } from './types'
+import type { TimerState } from '../types'
 
 /**
  * Apply one timer tick (one second). Returns new state and whether the

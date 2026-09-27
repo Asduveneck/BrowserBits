@@ -95,18 +95,125 @@ the user-selected loud alert when no Focus Flow window is open.
 
 ```
 src/
-  background.ts        # Service worker — timer logic, alarms, badge, notifications
+  main.tsx, App.tsx    # Popup entry and shell — owns hooks, renders panels
+  App.css              # Popup styles
+  background/          # Service worker only — no React or DOM
+    index.ts           # Entry: timer, alarms, badge, notifications, message routing
+    timer-logic.ts     # Pure timer state transitions
+    blocking.ts        # Chrome adapter for website blocking
+    blocking-rules.ts  # Compiles blocking policy into DNR rules
+    blocking-exception-rules.ts # Scoped DNR rules for list exceptions
+    parking.ts         # Parking-capture keyboard command
+  pages/               # Extra HTML entry points
+    blocked/           # Blocked-site page
+    break/             # Full-page break experience
+    offscreen.ts       # Offscreen document for audio
+  Panel/               # Top-level popup tabs (timer, tasks, activity, parking, settings)
+  components/          # Reusable popup components
+  hooks/               # React hooks; talk to the worker via chrome.runtime.sendMessage
+  lib/                 # Browser-independent logic (activity, blocking, breaks, tasks)
   types/index.ts       # Shared TypeScript types
-  hooks/
-    useTimer.ts        # Communicates with background via chrome.runtime.sendMessage
-    useHealthyBreaks.ts # Loads and updates healthy-break preferences
-    useTasks.ts        # Task CRUD, persisted to chrome.storage.local
-    usePinnedTask.ts   # Pinned task state, synced via chrome.storage.onChanged
-  components/
-    TimerPanel.tsx     # Ring, controls, duration chips, session dots, long break config
-    HealthyBreakSettings.tsx # Suggestions and break-end alerts
-  BreakPage.tsx        # Minimal full-page break experience
-    TaskPanel.tsx      # Task list, editing, indent, drag-to-reorder, import
-  App.tsx              # Shell — owns hooks, renders both panels + cross-panel UI
-  App.css              # All styles
 ```
+
+## Website blocking
+
+Requires Chrome 116 or later. Blocked-page actions verify the active extension
+document with `runtime.getContexts`, without requesting broad tab access.
+
+Open **Settings → Website blocking** to configure independent soft and hard lists.
+Enter one bare hostname (including subdomains) or hostname/path prefix per line;
+for example, `example.com` or `example.org/news`. Do not enter schemes, wildcards,
+ports, query strings, or IP addresses. Save applies edits immediately. Blocking
+starts disabled with empty lists on existing installations.
+
+Each list has its own **Exceptions** field. Enter full hostnames and optional
+paths, one per line. For example, block `reddit.com` and add
+`reddit.com/r/programming/` to that list’s exceptions. This allows
+`/r/programming`, `/r/programming/`, and posts beneath it, but does not allow
+`/r/programminghumor`. Path exceptions use slash-delimited boundaries, and Save
+adds a trailing slash when omitted. Query strings do not affect matching.
+Exceptions include subdomains, and paths remain case-sensitive.
+
+An exception exempts a site only from its own list, including that list’s session
+requirement. If the other list also restricts the site, that restriction still
+applies. For example, a hard-list exception can leave a soft-list warning in
+place. Add an exception to both lists when it should be exempt from both. Existing
+saved settings retain their lists and start with empty exception fields.
+
+Each list can allow no automatic access, running breaks, access after its own
+local daily time until midnight, or either breaks or that daily time. Queued and
+paused breaks do not qualify. Blocking otherwise continues while idle or paused;
+clock allowances also apply during focus. A midnight unlock time means all day.
+Soft blocking adds friction: it asks you to pause and confirm before continuing
+in the current tab for 1–60 minutes (default 5). Hard blocking stops access while
+a site is restricted, with no confirmation override or temporary bypass. Both
+respect configured allowances and exceptions. An unmet session requirement also
+disables soft-block confirmation until enough sessions are completed. Settings
+always remain editable.
+
+Each list can additionally require **N completed focus sessions today**. This
+prerequisite prevents access to non-exempt sites—including soft bypasses and
+break/time allowances—until met. Once met, the ordinary list rules apply; it does not itself
+unlock the list. Both lists share the same daily progress, but can set different
+thresholds. An unmet prerequisite overrides overlapping entries unless the URL matches an
+exception in the list imposing that prerequisite. Otherwise,
+more-specific hostname/path patterns win and hard wins equal-specificity ties.
+
+Progress counts only the first natural completion of each focus session. Skips,
+breaks, overtime, and repeated five-minute extensions do not count. Pause/resume
+preserves the current session; explicitly resetting it begins a fresh session.
+Counting continues even when website blocking is disabled. A session spanning
+midnight counts on its completion date. Progress resets at local midnight, or
+with **Reset today’s session count**. Manual reset leaves timer cycle counts and
+activity history intact, and does not let an already-counted session earn credit
+again through an extension. Progress begins at zero on feature installation;
+past activity is not interpreted as completed sessions.
+
+Soft bypasses survive service-worker suspension but end on expiry, browser
+restart, extension update, tab closure, relevant policy/signal changes, or a
+session prerequisite becoming unmet. Existing open pages are redirected when
+restrictions activate. The blocked page offers Continue when access becomes
+available; it does not reopen sites automatically. Only HTTP(S) top-level pages
+are covered; subresources are not blocked. Redirect handoff preserves the matched
+request path and query; a fragment not present in the network request may be lost.
+
+Chrome alarm delivery, worker recovery, and rule changes are asynchronous, so
+blocking transitions are not an exact-second guarantee. Focus Flow retains its
+existing timer recovery behavior: worker restart pauses the timer at its saved
+state, including a previously running break. Schedule and expiry alarms plus a
+one-minute reconciliation alarm keep restrictions current after clock changes.
+Enforcement errors appear in Settings and on blocked pages and are retried.
+
+### Blocking permissions
+
+Focus Flow keeps its manifest as `public/manifest.json` with the existing manual
+Vite build. Permission rationale is documented here because JSON has no comments:
+
+- `declarativeNetRequestWithHostAccess`: installs and updates navigation redirects
+  and tab-scoped temporary allow rules.
+- Optional `http://*/*` and `https://*/*`: permit users to choose arbitrary sites,
+  but Save requests access only to configured domains, their subdomains, and
+  their trailing-DNS-dot equivalents. Requests use separate HTTP and HTTPS
+  patterns to match the manifest declarations. Denial leaves previous settings intact.
+  Previously granted site access can be revoked in Chrome’s extension settings.
+- `storage`: persists settings and daily progress locally, and keeps temporary
+  bypasses in session storage.
+- `alarms`: wakes the worker for timer ticks, allowance boundaries, grant expiry,
+  midnight, and periodic reconciliation.
+- Existing `notifications` and `offscreen`: timer notifications and break sounds.
+
+Only the blocked HTML page is web-accessible for Chrome redirects; its bundled
+assets remain accessible from the extension’s own origin.
+The extension adds no content scripts, `tabs` permission, or blanket granted host
+access. Saving a list requires Chrome’s site-access prompt when needed.
+
+### Verification
+
+Run `pnpm --filter focus-flow build` (the root build targets playground), inspect
+`apps/focus-flow/dist/manifest.json`, then load that directory as an unpacked
+extension. Use disposable example domains to check soft bypass and hard blocks,
+running/paused breaks, daily unlocks, and session prerequisites. Verify existing
+tabs reblock after bypass expiry and progress reset. Confirm extension reload
+clears bypasses while retaining settings and daily progress. Restore test settings
+to disabled/empty afterward. Logic and adapter tests use minimal Chrome mocks;
+they do not substitute for these browser checks.

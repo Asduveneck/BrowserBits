@@ -1,18 +1,20 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
-import type { BgMessage, Task, WorkSession, DelegationSession } from './types'
+import type { BgMessage, Task, WorkSession, DelegationSession } from '../types'
 let data: Record<string, unknown>
 let listener: (msg: BgMessage, sender: object, respond: (r: unknown) => void) => void
 let storageListener: (changes: Record<string, { newValue: unknown }>, area: string) => void
 const tasks: Task[] = ['A', 'B', 'C'].map((id) => ({ id, text: id, depth: 0, checked: false }))
 async function send(msg: BgMessage) {
-  return new Promise((resolve) => listener(msg, {}, resolve))
+  return new Promise((resolve) =>
+    listener(msg, { id: 'test', url: 'chrome-extension://test/index.html' }, resolve),
+  )
 }
 const sessions = () => data.workSessions as WorkSession[]
 const delegations = () => data.delegationSessions as DelegationSession[]
 async function pin(id: string) {
   data.pinnedTaskId = id
   storageListener({ pinnedTaskId: { newValue: id } }, 'local')
-  await Promise.resolve()
+  await send({ type: 'GET_STATE' })
 }
 beforeEach(async () => {
   vi.resetModules()
@@ -21,6 +23,11 @@ beforeEach(async () => {
   data = { tasks: structuredClone(tasks), pinnedTaskId: 'A' }
   vi.stubGlobal('chrome', {
     storage: {
+      session: {
+        get: vi.fn(async () => ({})),
+        set: vi.fn(async () => {}),
+        remove: vi.fn(async () => {}),
+      },
       local: {
         get: vi.fn(async (keys: string | string[]) =>
           Object.fromEntries(
@@ -39,6 +46,10 @@ beforeEach(async () => {
       },
     },
     runtime: {
+      id: 'test',
+      getURL: (path: string) => `chrome-extension://test/${path}`,
+      onStartup: { addListener: vi.fn() },
+      onInstalled: { addListener: vi.fn() },
       onMessage: {
         addListener: (fn: typeof listener) => {
           listener = fn
@@ -46,13 +57,32 @@ beforeEach(async () => {
       },
       sendMessage: vi.fn(async () => {}),
     },
+    tabs: {
+      onUpdated: { addListener: vi.fn() },
+      onRemoved: { addListener: vi.fn() },
+      query: vi.fn(async () => []),
+    },
+    permissions: {
+      contains: vi.fn(async () => true),
+      onRemoved: { addListener: vi.fn() },
+      onAdded: { addListener: vi.fn() },
+    },
+    declarativeNetRequest: {
+      MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES: 5000,
+      MAX_NUMBER_OF_REGEX_RULES: 1000,
+      getDynamicRules: vi.fn(async () => []),
+      getSessionRules: vi.fn(async () => []),
+      updateDynamicRules: vi.fn(async () => {}),
+      updateSessionRules: vi.fn(async () => {}),
+      isRegexSupported: vi.fn(async () => ({ isSupported: true })),
+    },
     commands: { onCommand: { addListener: vi.fn() } },
     windows: { onRemoved: { addListener: vi.fn() } },
     action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn() },
     alarms: { onAlarm: { addListener: vi.fn() }, create: vi.fn(), clear: vi.fn() },
     notifications: { create: vi.fn() },
   })
-  await import('./background')
+  await import('./index')
   await send({ type: 'GET_STATE' })
 })
 afterEach(() => {
@@ -136,7 +166,7 @@ it('recovers personal time at last tick while keeping delegation open', async ()
   data.lastTickAt = 120000
   vi.setSystemTime(900000)
   vi.resetModules()
-  await import('./background')
+  await import('./index')
   await send({ type: 'GET_STATE' })
   expect(sessions()[0]).toMatchObject({ startedAt: 100000, endedAt: 120000 })
   expect((data.tasks as Task[]).find((t) => t.id === 'B')?.delegation?.startedAt).toBe(100000)
@@ -210,4 +240,85 @@ it('promotes parking items to the bottom without disturbing active work or deleg
   expect(data.parkingItems).toEqual([])
   await send({ type: 'PARKING_PROMOTE', id: items[0].id })
   expect(data.tasks).toHaveLength(4)
+})
+
+async function tick(count = 1) {
+  const alarm = vi.mocked(chrome.alarms.onAlarm.addListener).mock.calls.at(-1)![0]
+  for (let index = 0; index < count; index++)
+    alarm({ name: 'timerTick', scheduledTime: Date.now() })
+  await send({ type: 'GET_STATE' })
+}
+it('counts full work completions while disabled, excludes extensions, skips, and breaks', async () => {
+  await send({
+    type: 'SET_TIMER',
+    payload: { remaining: 1, running: true, completionBehavior: 'add-five' },
+  })
+  await tick()
+  expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: true })
+  await tick(300)
+  expect(data.blockingProgress).toMatchObject({ completed: 1 })
+  await send({ type: 'SKIP' })
+  expect(data.blockingProgress).toMatchObject({ completed: 1 })
+  await send({ type: 'SET_TIMER', payload: { remaining: 1, running: true } })
+  await tick()
+  expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: false })
+})
+it('manual reset preserves the current-session marker and activity history', async () => {
+  await send({
+    type: 'SET_TIMER',
+    payload: { remaining: 1, running: true, completionBehavior: 'add-five' },
+  })
+  await tick()
+  const history = structuredClone(data.workSessions)
+  const timer = structuredClone(data.timerState)
+  await send({ type: 'RESET_BLOCKING_PROGRESS' })
+  expect(data.blockingProgress).toMatchObject({ completed: 0, countedCurrentSession: true })
+  expect(data.workSessions).toEqual(history)
+  expect(data.timerState).toEqual(timer)
+  await tick(300)
+  expect(data.blockingProgress).toMatchObject({ completed: 0 })
+})
+it('pause/resume preserves counting; explicit reset starts a new focus session', async () => {
+  await send({
+    type: 'SET_TIMER',
+    payload: { remaining: 1, total: 1, running: true, completionBehavior: 'add-five' },
+  })
+  await tick()
+  await send({ type: 'PAUSE' })
+  await send({ type: 'START' })
+  expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: true })
+  await send({ type: 'RESET' })
+  await send({ type: 'START' })
+  await tick()
+  expect(data.blockingProgress).toMatchObject({ completed: 2 })
+})
+it('attributes a cross-midnight completion to the new day and serializes concurrent resets', async () => {
+  vi.setSystemTime(new Date(2026, 8, 26, 23, 59, 59))
+  await send({ type: 'SET_TIMER', payload: { remaining: 1, running: true } })
+  vi.setSystemTime(new Date(2026, 8, 27, 0, 0, 1))
+  await tick()
+  expect(data.blockingProgress).toMatchObject({ date: '2026-9-27', completed: 1 })
+  await Promise.all([
+    send({ type: 'RESET_BLOCKING_PROGRESS' }),
+    send({ type: 'PAUSE' }),
+    send({ type: 'START' }),
+  ])
+  expect(data.blockingProgress).toMatchObject({ completed: 0 })
+})
+
+it('preserves counted sessions across worker recovery without counting an extension twice', async () => {
+  await send({
+    type: 'SET_TIMER',
+    payload: { remaining: 1, running: true, completionBehavior: 'add-five' },
+  })
+  await tick()
+  expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: true })
+  vi.resetModules()
+  await import('./index')
+  await send({ type: 'GET_STATE' })
+  expect(data.timerState).toMatchObject({ running: false })
+  expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: true })
+  await send({ type: 'START' })
+  await tick(300)
+  expect(data.blockingProgress).toMatchObject({ completed: 1 })
 })

@@ -145,6 +145,9 @@ importers:
 
   apps/focus-flow:
     dependencies:
+      '@browserbits/blocker-core':
+        specifier: workspace:*
+        version: link:../../packages/blocker-core
       '@browserbits/ui':
         specifier: workspace:*
         version: link:../../packages/ui

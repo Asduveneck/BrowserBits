@@ -5,6 +5,7 @@ interface Props {
   sessionsCompleted: number
   longBreakEnabled: boolean
   color: string
+  onReset: () => void
 }
 
 export default function SessionDots({
@@ -13,6 +14,7 @@ export default function SessionDots({
   sessionsCompleted,
   longBreakEnabled,
   color,
+  onReset,
 }: Props) {
   return (
     <div className="session-row">
@@ -27,6 +29,16 @@ export default function SessionDots({
         ))}
       </div>
       <span className="session-label">{sessionsCompleted} done</span>
+      <button
+        type="button"
+        className="icon-btn"
+        title="Reset session count"
+        aria-label="Reset session count"
+        disabled={sessionsCompleted === 0}
+        onClick={onReset}
+      >
+        ↺
+      </button>
     </div>
   )
 }

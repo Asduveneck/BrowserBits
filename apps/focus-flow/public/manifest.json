@@ -3,7 +3,13 @@
   "name": "Focus Flow",
   "version": "1.0.0",
   "description": "Pomodoro timer + nested task list for deep work",
-  "permissions": ["storage", "notifications", "alarms", "offscreen"],
+  "permissions": [
+    "storage",
+    "notifications",
+    "alarms",
+    "offscreen",
+    "declarativeNetRequestWithHostAccess"
+  ],
   "action": {
     "default_popup": "index.html",
     "default_icon": {
@@ -30,5 +36,13 @@
       },
       "description": "Capture an item in the parking lot"
     }
-  }
+  },
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ],
+  "minimum_chrome_version": "116"
 }

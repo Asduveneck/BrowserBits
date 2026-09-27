@@ -6,18 +6,21 @@ import type {
   WorkSession,
   Task,
   HealthyBreakSettings,
-} from './types'
+} from '../types'
 import { applyTick, applySessionEnd } from './timer-logic'
-import { normalizeSession, taskSnapshot } from './lib/activity'
-import type { ActivityKind, DelegationSession, ReviewState } from './types'
-import { DEFAULT_HEALTHY_BREAK_SETTINGS, normalizeHealthyBreakSettings } from './lib/healthyBreaks'
+import { BlockingController, BLOCKING_ALARM, BLOCKING_RECHECK } from './blocking'
+import { completeFocus, readProgress } from '../lib/blocking'
+import type { BlockingProgress } from '../lib/blocking'
+import { normalizeSession, taskSnapshot } from '../lib/activity'
+import type { ActivityKind, DelegationSession, ReviewState } from '../types'
+import { DEFAULT_HEALTHY_BREAK_SETTINGS, normalizeHealthyBreakSettings } from '../lib/healthyBreaks'
 
 function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
-import './parking-background'
-import { applyParkingAction } from './lib/parking'
-import type { ParkingItem } from './types'
+import './parking'
+import { applyParkingAction } from '../lib/parking'
+import type { ParkingItem } from '../types'
 
 let parkingPending = Promise.resolve()
 
@@ -47,6 +50,23 @@ const DURATION_KEY_FOR_MODE: Record<TimerMode, DurationKey> = {
 let state: TimerState = { ...DEFAULT_STATE }
 let healthyBreakSettings: HealthyBreakSettings = { ...DEFAULT_HEALTHY_BREAK_SETTINGS }
 let detachedWindowId: number | null = null
+let blockingProgress: BlockingProgress = readProgress(undefined, Date.now())
+const blocker = new BlockingController(() => ({ timer: state, progress: blockingProgress }))
+let eventPending: Promise<unknown> = Promise.resolve()
+function enqueue<T>(operation: () => Promise<T> | T): Promise<T> {
+  const next = eventPending.then(async () => {
+    await ready
+    const before = JSON.stringify(blockingProgress)
+    blockingProgress = readProgress(blockingProgress, Date.now())
+    if (before !== JSON.stringify(blockingProgress)) {
+      await saveState()
+      await blocker.sync()
+    }
+    return operation()
+  })
+  eventPending = next.catch(() => {})
+  return next
+}
 
 // ── Work session tracking ────────────────────────────────────────────────────
 // A WorkSession is a closed span of time worked on one task. Only time spent
@@ -166,7 +186,7 @@ function applyTasks(next: Task[]) {
 }
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return
-  void ready.then(() => {
+  void enqueue(() => {
     if (changes.pinnedTaskId && pinnedTaskId !== (changes.pinnedTaskId.newValue ?? null)) {
       reviewState = null
       changePin(changes.pinnedTaskId.newValue ?? null)
@@ -176,14 +196,19 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ── Persistence ─────────────────────────────────────────────────────────────
 function saveState() {
-  chrome.storage.local.set({ timerState: state, lastTickAt })
+  return chrome.storage.local.set({ timerState: state, lastTickAt, blockingProgress })
 }
 
 async function loadState() {
-  const data = await chrome.storage.local.get(['timerState', 'healthyBreakSettings'])
+  const data = await chrome.storage.local.get([
+    'timerState',
+    'healthyBreakSettings',
+    'blockingProgress',
+  ])
   if (data.timerState) {
     state = { ...DEFAULT_STATE, ...data.timerState, running: false }
   }
+  blockingProgress = readProgress(data.blockingProgress, Date.now())
   healthyBreakSettings = normalizeHealthyBreakSettings(data.healthyBreakSettings)
   updateBadge()
 }
@@ -191,6 +216,13 @@ async function loadState() {
 const ready = (async () => {
   await loadState()
   await loadWorkSessions()
+  await saveState()
+  try {
+    await blocker.initialize()
+  } catch (error) {
+    blocker.error = String(error)
+    await chrome.alarms.create(BLOCKING_RECHECK, { periodInMinutes: 1 })
+  }
 })()
 
 // ── Detached window ──────────────────────────────────────────────────────────
@@ -287,27 +319,53 @@ async function openBreakTab() {
 }
 
 // ── Alarm tick ───────────────────────────────────────────────────────────────
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-  await ready
-  if (alarm.name !== 'timerTick') return
-  if (!state.running) return
+chrome.alarms.onAlarm.addListener((alarm) => {
+  void enqueue(async () => {
+    if (alarm.name === BLOCKING_ALARM || alarm.name === BLOCKING_RECHECK) {
+      await blocker.sync()
+      return
+    }
+    if (alarm.name !== 'timerTick' || !state.running) return
+    const { next, sessionEnded } = applyTick(state)
+    state = next
+    lastTickAt = Date.now()
+    updateBadge()
+    if (sessionEnded) {
+      handleSessionEnd()
+      await saveState()
+      await blocker.sync()
+    } else {
+      await saveState()
+      broadcast({ type: 'TICK', state: { ...state } })
+    }
+  }).catch(console.error)
+})
 
-  const { next, sessionEnded } = applyTick(state)
-  state = next
-  lastTickAt = Date.now()
-  updateBadge()
-
-  if (sessionEnded) {
-    handleSessionEnd()
-  } else {
-    saveState()
-    broadcast({ type: 'TICK', state: { ...state } })
-  }
+chrome.tabs.onUpdated.addListener((_id, change) => {
+  if (change.url || change.status === 'complete')
+    void enqueue(() => blocker.sync()).catch(console.error)
+})
+chrome.tabs.onRemoved.addListener((id) => {
+  void enqueue(() => blocker.closeTab(id)).catch(console.error)
+})
+chrome.permissions.onRemoved.addListener(() => {
+  void enqueue(() => blocker.sync()).catch(console.error)
+})
+chrome.permissions.onAdded.addListener(() => {
+  void enqueue(() => blocker.sync()).catch(console.error)
+})
+chrome.runtime.onStartup.addListener(() => {
+  void enqueue(() => blocker.clearGrants()).catch(console.error)
+})
+chrome.runtime.onInstalled.addListener(() => {
+  void enqueue(() => blocker.clearGrants()).catch(console.error)
 })
 
 function handleSessionEnd() {
   const completedMode = state.mode
   const isWork = completedMode === 'work'
+  if (isWork) blockingProgress = completeFocus(blockingProgress, Date.now())
+  else blockingProgress = { ...blockingProgress, countedCurrentSession: false }
 
   // Notify first (before state mutates so notificationSetting is still readable)
   if (isWork) {
@@ -339,9 +397,48 @@ function broadcast(msg: object) {
 }
 
 // ── Message handler ──────────────────────────────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r: any) => void) => {
-  void ready.then(() => {
+chrome.runtime.onMessage.addListener((msg: BgMessage, sender, respond: (r: unknown) => void) => {
+  // Pushes and offscreen messages have their own consumers.
+  if (
+    !msg ||
+    typeof msg.type !== 'string' ||
+    ['TICK', 'SESSION_CHANGE', 'SESSION_COMPLETE', 'BLOCKING_STATUS'].includes(msg.type)
+  )
+    return false
+  void enqueue(async () => {
+    if (
+      [
+        'GET_BLOCKING_STATUS',
+        'SET_BLOCKING_SETTINGS',
+        'RESET_BLOCKING_PROGRESS',
+        'EVALUATE_BLOCKED_URL',
+        'CONTINUE_BLOCKED_URL',
+      ].includes(msg.type)
+    ) {
+      if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('')))
+        throw new Error('Blocking controls require a Focus Flow page')
+      if (msg.type === 'SET_BLOCKING_SETTINGS') await blocker.save(msg.settings)
+      if (msg.type === 'RESET_BLOCKING_PROGRESS') {
+        blockingProgress = { ...blockingProgress, completed: 0 }
+        await saveState()
+      }
+      await blocker.sync()
+      if (msg.type === 'CONTINUE_BLOCKED_URL') await blocker.continue(sender, msg.url)
+      const blocked =
+        msg.type === 'EVALUATE_BLOCKED_URL' ? await blocker.inspect(sender, msg.url) : undefined
+      respond({ ok: true, status: blocker.status, blocked })
+      return
+    }
+    const before = JSON.stringify({
+      running: state.running,
+      mode: state.mode,
+      progress: blockingProgress,
+    })
+    let response: unknown
+    const sendResponse = (value: unknown) => {
+      response = value
+    }
+
     switch (msg.type) {
       case 'PARKING_ADD':
       case 'PARKING_EDIT':
@@ -358,10 +455,10 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
             )
             if (next.tasks) applyTasks(next.tasks)
             await chrome.storage.local.set(next.tasks ? { ...next, tasks: cachedTasks } : next)
-            sendResponse({ ok: true })
+            respond({ ok: true })
           })
-          .catch(() => sendResponse({ ok: false }))
-        break
+          .catch(() => respond({ ok: false }))
+        return
 
       case 'SET_TASKS':
         applyTasks(msg.tasks)
@@ -410,6 +507,7 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
           break
         }
         if (msg.startFocus) {
+          blockingProgress = { ...blockingProgress, countedCurrentSession: false }
           state = {
             ...state,
             mode: 'work',
@@ -475,14 +573,14 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
           chrome.windows.get(detachedWindowId, (win) => {
             if (chrome.runtime.lastError || !win) {
               detachedWindowId = null
-              openDetached((id) => sendResponse({ windowId: id }))
+              openDetached((id) => respond({ windowId: id }))
             } else {
               chrome.windows.update(detachedWindowId!, { focused: true })
-              sendResponse({ windowId: detachedWindowId })
+              respond({ windowId: detachedWindowId })
             }
           })
         } else {
-          openDetached((id) => sendResponse({ windowId: id }))
+          openDetached((id) => respond({ windowId: id }))
         }
         return true // async
 
@@ -514,6 +612,7 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         break
 
       case 'RESET':
+        blockingProgress = { ...blockingProgress, countedCurrentSession: false }
         state.running = false
         chrome.alarms.clear('timerTick')
         closeSegment(Date.now())
@@ -533,6 +632,7 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         break
 
       case 'SKIP': {
+        blockingProgress = { ...blockingProgress, countedCurrentSession: false }
         state.running = false
         chrome.alarms.clear('timerTick')
         closeSegment(Date.now())
@@ -557,6 +657,12 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
       case 'SET_TIMER': {
         const prev = { ...state }
         Object.assign(state, msg.payload)
+        if (
+          prev.mode !== state.mode ||
+          ('remaining' in msg.payload && state.remaining > 0 && state.remaining !== prev.remaining)
+        ) {
+          blockingProgress = { ...blockingProgress, countedCurrentSession: false }
+        }
         if (prev.running && (!state.running || state.mode !== 'work')) closeSegment(Date.now())
         if (state.running && state.mode === 'work') openSegment(pinnedTaskId)
 
@@ -570,6 +676,7 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         ) {
           state.remaining = state[activeDurationKey]
           state.total = state[activeDurationKey]
+          blockingProgress = { ...blockingProgress, countedCurrentSession: false }
         }
 
         saveState()
@@ -612,6 +719,15 @@ chrome.runtime.onMessage.addListener((msg: BgMessage, _sender, sendResponse: (r:
         sendResponse({})
         break
     }
-  })
+    await saveState()
+    if (
+      before !==
+      JSON.stringify({ running: state.running, mode: state.mode, progress: blockingProgress })
+    )
+      await blocker.sync()
+    if (response !== undefined) respond(response)
+  }).catch((error: unknown) =>
+    respond({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+  )
   return true
 })

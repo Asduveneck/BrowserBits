@@ -1414,3 +1414,49 @@ body {
 .parking-capture:focus-within {
   border-color: var(--accent);
 }
+
+.blocking-settings {
+  line-height: 1.5;
+}
+.blocking-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.blocking-settings .blocking-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.blocking-list {
+  min-width: 0;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.blocking-list legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.blocking-settings .setting-input,
+.blocking-settings .sel {
+  width: 100%;
+  box-sizing: border-box;
+}
+.pattern-list .parking-capture {
+  margin-bottom: 6px;
+}
+.pattern-list-items {
+  max-height: 140px;
+}
+.blocking-help {
+  color: #a5a5b4;
+  font-size: 11px;
+}
+.blocking-error {
+  color: #ff9c95;
+  overflow-wrap: anywhere;
+}

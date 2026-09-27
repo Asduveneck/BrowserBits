@@ -1,3 +1,4 @@
+import type { BlockingMessage } from '../lib/blocking'
 // src/types/index.ts
 
 export type TimerMode = 'work' | 'short_break' | 'long_break'
@@ -86,6 +87,7 @@ export type ParkingAction =
   | { type: 'PARKING_PROMOTE'; id: string }
 
 export type BgMessage =
+  | BlockingMessage
   | ParkingAction
   | { type: 'SET_TASKS'; tasks: Task[] }
   | { type: 'DELEGATE'; taskId: string; assignee: string }

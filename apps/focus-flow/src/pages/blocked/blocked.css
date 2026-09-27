@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e8e8f0;
+  background: #0f0f11;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.blocked-card {
+  max-width: 540px;
+  margin: 32px;
+  padding: 40px;
+  border: 1px solid #3a3a44;
+  background: #18181c;
+  border-radius: 20px;
+  line-height: 1.6;
+}
+.blocked-brand {
+  color: #e8786d;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+h1 {
+  line-height: 1.15;
+  font-size: 2.3rem;
+}
+.blocked-host {
+  overflow-wrap: anywhere;
+  color: #bcbccc;
+}
+button {
+  display: block;
+  background: #e8786d;
+  color: #171214;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 24px 0;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+a {
+  color: #a9bdf1;
+}
+.blocked-error {
+  color: #ff9c95;
+}

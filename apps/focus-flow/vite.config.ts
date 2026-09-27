@@ -14,8 +14,9 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         break: resolve(__dirname, 'break.html'),
+        blocked: resolve(__dirname, 'blocked.html'),
         offscreen: resolve(__dirname, 'offscreen.html'),
-        background: resolve(__dirname, 'src/background.ts'),
+        background: resolve(__dirname, 'src/background/index.ts'),
       },
       output: {
         entryFileNames: (chunk) => {

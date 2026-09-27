@@ -1,6 +1,6 @@
-import { useHealthyBreaks } from './hooks/useHealthyBreaks'
-import { useTimer } from './hooks/useTimer'
-import { fmt } from './lib/format'
+import { useHealthyBreaks } from '../../hooks/useHealthyBreaks'
+import { useTimer } from '../../hooks/useTimer'
+import { fmt } from '../../lib/format'
 
 export function BreakPage() {
   const { state, pause, start, skip } = useTimer()
