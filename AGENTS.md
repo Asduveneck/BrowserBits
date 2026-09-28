@@ -26,8 +26,11 @@ should be instructive.
 ```
 BrowserBits/
 ├── apps/               # Independently installable Chrome extensions
+│   ├── attention-guard/ # Configurable attention-management and blocking extension
+│   ├── focus-flow/     # Focus timer, task manager, and session-aware blocking
 │   └── playground/     # Proof-of-concept extension (popup + background + scripting)
 ├── packages/           # Shared libraries consumed by apps
+│   ├── blocker-core/   # Browser-independent URL blocking policy engine
 │   ├── ui/             # Reusable React components
 │   └── extension-utils/# Typed Chrome API helpers
 ├── .ai/                # AI-development material (skills, prompts)

@@ -10,10 +10,13 @@ and a personal playground for practising AI-assisted software development.
 ```
 BrowserBits/
 ├── apps/
+│   ├── attention-guard/  # Scheduled and Deep Work website blocking
+│   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
 │   └── playground/       # Proof-of-concept extension (popup + background + scripting)
 ├── packages/
-│   ├── ui/               # Shared React components
-│   └── extension-utils/  # Typed Chrome API helpers
+│   ├── blocker-core/     # Browser-independent blocking policy engine
+│   ├── extension-utils/  # Typed Chrome API helpers
+│   └── ui/               # Shared React components
 ├── .ai/                  # Reusable AI development skills
 ├── AGENTS.md             # Instructions for AI coding agents
 └── README.md
@@ -72,8 +75,20 @@ Corepack.
 | `pnpm --filter <name> dev`   | Dev server for a specific extension          |
 | `pnpm --filter <name> build` | Build a specific extension                   |
 
-`pnpm dev` targets the playground by default. Use `--filter` to target other
-apps in the future.
+`pnpm dev` targets the playground by default. Use `--filter` to target another
+app, such as `pnpm --filter attention-guard dev`.
+
+## Running Attention Guard
+
+```bash
+pnpm --filter attention-guard build
+# Output: apps/attention-guard/dist/
+```
+
+Load that `dist/` directory as an unpacked extension. Attention Guard requests
+access only to domains the user saves, then enforces always-on, scheduled, or
+Deep Work-only rules. See `apps/attention-guard/README.md` for its permission
+rationale and architecture.
 
 ---
 
@@ -187,6 +202,13 @@ Reference them in `package.json` with `"workspace:*"`:
   "@browserbits/extension-utils": "workspace:*"
 }
 ```
+
+### `@browserbits/blocker-core`
+
+Browser-independent domain normalization, matching, condition evaluation,
+temporary grants, and declarative-net-request policy compilation. Focus Flow and
+Attention Guard consume the same core while keeping their Chrome adapters and
+product-specific state independent.
 
 ---
 

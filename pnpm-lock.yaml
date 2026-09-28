@@ -143,6 +143,46 @@ importers:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@22.20.1)(supports-color@7.2.0)
 
+  apps/attention-guard:
+    dependencies:
+      '@browserbits/blocker-core':
+        specifier: workspace:*
+        version: link:../../packages/blocker-core
+      '@browserbits/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: ^19.2.4
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.4
+        version: 19.2.8(react@19.2.8)
+    devDependencies:
+      '@crxjs/vite-plugin':
+        specifier: 2.0.0-beta.26
+        version: 2.0.0-beta.26(supports-color@7.2.0)
+      '@types/chrome':
+        specifier: ^0.0.268
+        version: 0.0.268
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      '@types/react':
+        specifier: ^19.2.14
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.7(@types/react@19.2.18)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.1
+        version: 4.7.0(supports-color@7.2.0)(vite@5.4.21(@types/node@22.20.1))
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.3.4
+        version: 5.4.21(@types/node@22.20.1)
+
   apps/focus-flow:
     dependencies:
       '@browserbits/blocker-core':
