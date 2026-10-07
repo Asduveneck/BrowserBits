@@ -15,9 +15,10 @@ Read it before starting any task.
 ## What is BrowserBits?
 
 BrowserBits is a monorepo for building small, independently installable Chrome
-extensions. It is also a personal playground for practising AI-assisted software
-development. Both goals matter: the code should work, and working through it
-should be instructive.
+extensions and cohesive browser-capability packages consumed by those extensions.
+It is also a personal playground for practising AI-assisted software development.
+Both goals matter: the code should work, and working through it should be
+instructive.
 
 ---
 
@@ -69,9 +70,12 @@ Never:
 - `apps → apps`
 - `packages → apps`
 
-If common behavior emerges between extensions, extract it into an appropriate
-shared package. Do not prematurely extract code simply because two pieces of
-code look vaguely similar — extract when there is a real shared concept.
+Shared packages represent cohesive capabilities or domain concepts, not
+individual commands or miscellaneous helpers. Add or extract a package alongside
+a concrete consumer when it has a meaningful app-independent API or independently
+testable domain logic. A package may begin with one consumer when that boundary is
+already clear, but do not create packages for hypothetical future reuse or merely
+similar-looking code.
 
 ---
 
@@ -81,9 +85,9 @@ code look vaguely similar — extract when there is a real shared concept.
 | ------------------------------------ | --------------------------------- |
 | pnpm 12 workspaces                   | Monorepo package management       |
 | TypeScript 5 (strict)                | All source code                   |
-| React 18                             | Popup UI                          |
+| React 18/19                          | Extension UI (varies by app)      |
 | Vite 5                               | Bundler                           |
-| CRXJS (`@crxjs/vite-plugin` v2 beta) | Chrome extension Vite integration |
+| CRXJS (`@crxjs/vite-plugin` v2 beta) | Vite integration in selected apps |
 | Chrome Manifest V3                   | Extension platform                |
 | ESLint 9 (flat config)               | Linting                           |
 | Prettier                             | Formatting                        |
@@ -95,12 +99,13 @@ pnpm workspace scripts are sufficient for the current scale.
 
 ### CRXJS beta note
 
-`@crxjs/vite-plugin` v2 is in beta. v1 is incompatible with Vite 5, so beta is
-unavoidable. Production builds work correctly and are verified. HMR in dev mode
-has known rough edges. Always verify against the production build (`pnpm build`)
-rather than assuming dev-server behavior matches production. Keep CRXJS-specific
-behavior localized to `vite.config.ts` and `manifest.config.ts`; do not build
-custom infrastructure around beta quirks.
+`@crxjs/vite-plugin` v2 is in beta. v1 is incompatible with Vite 5, so apps that
+use CRXJS require the beta. Production builds work correctly and are verified.
+HMR in dev mode has known rough edges. Always verify an affected app against its
+production build rather than assuming dev-server behavior matches production.
+Keep CRXJS-specific behavior localized to `vite.config.ts` and
+`manifest.config.ts`; do not build custom infrastructure around beta quirks.
+Focus Flow intentionally uses a static manifest and manual Vite build instead.
 
 ---
 
@@ -156,8 +161,11 @@ pnpm --filter playground build
 
 ### Permission discipline (principle of least privilege)
 
-- **Request only permissions the extension actually uses.** For every permission in `manifest.config.ts`, there must be a corresponding `chrome.*` API call in the code.
-- **Justify each permission** with an inline comment in `manifest.config.ts` explaining what it enables.
+- **Request only permissions the extension actually uses.** For every permission
+  in the source manifest, there must be a corresponding `chrome.*` API call in
+  the code.
+- **Justify each permission.** Use inline comments in TypeScript manifest configs;
+  for static JSON manifests, document the rationale in the app README.
 - **Prefer `activeTab` over persistent host access.** `activeTab` grants temporary access to the current tab on user gesture; it does not require `host_permissions`.
 - **Avoid `<all_urls>` in `host_permissions`** unless functionality genuinely requires access to every website. Prefer specific origins or omit entirely when `activeTab` suffices.
 - **`host_permissions` is separate from `permissions`.** Treat them independently. Many interactions that feel like they need `host_permissions` can be accomplished with `activeTab` + `scripting`.
@@ -186,6 +194,8 @@ Firefox or Safari support. However, avoid unnecessary architectural lock-in:
 - **Keep browser-specific behavior near app/extension boundaries.** The closer to the manifest and extension entry points, the more Chrome-specific it can be.
 - **Shared packages should contain browser-agnostic logic** where possible. `packages/extension-utils` is explicitly Chrome-specific (note the name). Generic transformation/utility logic should not reference `chrome.*` globals.
 - **Do not couple generic shared packages to Chrome globals** when a simple boundary keeps them portable.
+- Keep Chrome, DOM, permission, and UI orchestration at app boundaries unless the
+  same adapter is demonstrably shared.
 
 ---
 
@@ -231,7 +241,8 @@ pnpm test           # run all tests (Vitest)
 - `@browserbits/ui` — React components. Import from `@browserbits/ui`.
 - `@browserbits/extension-utils` — Chrome API helpers. Import from `@browserbits/extension-utils`.
 - Packages export TypeScript source directly (no separate build step). Vite in the consuming app handles compilation.
-- Add new shared utilities to these packages only when they are genuinely reused across two or more apps. Do not create speculative utilities.
+- Extend an existing package only when the capability fits its responsibility and
+  has a concrete consumer. Do not create speculative utilities or dumping grounds.
 
 ---
 
@@ -272,8 +283,10 @@ Minimum before declaring done:
 1. `pnpm typecheck` — no errors
 2. `pnpm lint` — no errors
 3. `pnpm test` — all tests pass
-4. `pnpm build` — succeeds
-5. Inspect `dist/manifest.json` — valid MV3, only necessary permissions
+4. Build every affected app with `pnpm --filter <app> build` — the root
+   `pnpm build` command builds Playground only
+5. Inspect each affected app's `dist/manifest.json` — valid MV3, only necessary
+   permissions
 
 ---
 
@@ -286,41 +299,8 @@ When you introduce or change an architectural convention:
 - Update the relevant skill in `.ai/skills/` if a reusable procedure changes.
 - Do not let docs drift from the actual code.
 
-### Focus Flow activity persistence
+### App-specific instructions
 
-Focus Flow routes task-list mutations through background messages so personal and
-delegated intervals are preserved before completion, deletion, or replacement.
-Keep delegation state worker-owned. Personal segments recover at the persisted
-last-confirmed tick; open delegations intentionally survive restarts. Calculation
-and Markdown export helpers live in `apps/focus-flow/src/lib/activity.ts` and must
-remain browser-independent. Do not include delegated elapsed time in personal totals.
-
-### Focus Flow website blocking
-
-Keep Chrome enforcement in Focus Flow's `background/blocking.ts` adapter; keep
-`@browserbits/blocker-core` browser-independent. Route timer transitions, blocker
-messages, alarms, and permission/tab events through the background event queue.
-The worker owns blocking settings, grants, and the dedicated daily completion
-counter. Persist that counter and its per-session counted marker alongside the
-timer state; never derive it from `sessionsCompleted` or activity history. Manual
-and daily progress resets preserve the counted marker. Only a new/reset focus
-session clears it; repeated five-minute extensions must not earn sessions.
-
-Unmet list session prerequisites override overlapping rules and soft grants.
-Reconcile/persist revocations before updating Chrome rules, remove stale session
-allows before applying dynamic restrictions, and sweep open tabs afterward.
-Grants use session storage; settings/progress use local storage. Do not infer
-permissions or bypass authorization from blocked-page URL parameters: validate
-the sender, current tab, destination, and current worker policy.
-
-Focus Flow uses a static JSON manifest and manual Vite build, unlike playground's
-CRXJS manifest. Keep permission justifications in its README (JSON cannot contain
-inline comments). Request optional host access only for configured domains.
-
-Focus Flow exceptions are list-local hostname/path subtrees: a path exception
-covers the path itself and slash-delimited descendants, never sibling names.
-Keep the core's existing global prefix-exception contract unchanged. The app
-filters exempted lists for evaluation/grants and compiles matching scoped DNR
-rules in `background/blocking-exception-rules.ts`. An exception exempts only its own list's
-session gate; it must not suppress the other list's restrictions. Maintain parity
-between evaluation, tab sweeps, grant creation, and compiled browser rules.
+Read the nearest nested `AGENTS.md` before changing an app that has one. Focus
+Flow's persistence, blocking, session-counting, manifest, and exception invariants
+live in `apps/focus-flow/AGENTS.md` and apply to all work under that directory.

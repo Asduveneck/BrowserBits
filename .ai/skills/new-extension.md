@@ -14,7 +14,7 @@ Use this procedure when adding a new Chrome extension under `apps/`.
    │   ├── popup/        (if the extension has a popup)
    │   ├── background/   (if it needs a service worker)
    │   └── content/      (if it needs a content script)
-   ├── manifest.config.ts
+   ├── manifest.config.ts or public/manifest.json
    ├── vite.config.ts
    ├── package.json
    └── tsconfig.json
@@ -29,16 +29,25 @@ Use this procedure when adding a new Chrome extension under `apps/`.
 3. **Write `tsconfig.json`**
    - Extend `../../tsconfig.base.json`.
    - Add `"types": ["chrome", "vite/client"]` if using Chrome APIs.
-   - Include `src`, `vite.config.ts`, and `manifest.config.ts` in `include`.
+   - Include `src`, `vite.config.ts`, and any TypeScript manifest config in `include`.
 
-4. **Write `manifest.config.ts`**
-   - Use `defineManifest` from `@crxjs/vite-plugin`.
+4. **Choose and write the manifest**
+   - Use a TypeScript `manifest.config.ts` with CRXJS for a conventional extension
+     when that matches the app's build structure.
+   - A static JSON manifest and manual Vite entries are acceptable when the app
+     genuinely needs them. Document that choice and its build behavior in the app
+     README.
    - Set `manifest_version: 3`.
-   - Request **only** the permissions the extension actually needs. Add a comment explaining why each permission is needed.
+   - Request **only** the permissions the extension actually needs. Explain each
+     permission inline in a TypeScript manifest config or in the app README for a
+     static JSON manifest.
    - For content scripts, use the narrowest `matches` pattern that works.
-   - Reference source files (`.ts`, `.tsx`, `.html`) — CRXJS resolves them.
+   - With CRXJS, reference source files (`.ts`, `.tsx`, `.html`) and let CRXJS
+     resolve them.
 
 5. **Write `vite.config.ts`**
+
+   For a conventional CRXJS-based React extension:
 
    ```ts
    import { defineConfig } from 'vite'
@@ -51,13 +60,19 @@ Use this procedure when adding a new Chrome extension under `apps/`.
    })
    ```
 
-   Omit `react()` if the extension does not use React.
+   Omit `react()` if the extension does not use React. For a manual Vite build,
+   configure only the required entries and document how the manifest and static
+   assets reach `dist/`.
 
 6. **Implement the extension**
    - Keep each environment (popup, background, content) in its own directory.
    - The background service worker must be stateless — it can be terminated at any time.
-   - Use `@browserbits/extension-utils` for storage and messaging rather than calling Chrome APIs directly.
+   - Reuse helpers from `@browserbits/extension-utils` when they fit. Direct Chrome
+     API calls are acceptable for app-specific orchestration; do not expand the
+     shared package solely to hide every `chrome.*` call.
 
 7. **Verify**
    - Run the checklist in `.ai/skills/validate-before-done.md`.
+   - Build this app with `pnpm --filter <extension-name> build`; the root
+     `pnpm build` command builds Playground only.
    - Load the built `dist/` directory into Chrome as an unpacked extension and confirm it works.
