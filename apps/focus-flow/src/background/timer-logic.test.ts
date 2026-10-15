@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyTick, applySessionEnd } from './timer-logic'
+import { applyElapsed, applyReset, applySessionEnd, applySkip } from './timer-logic'
 import type { TimerState } from '../types'
 
 const BASE: TimerState = {
@@ -18,38 +18,33 @@ const BASE: TimerState = {
   completionBehavior: 'stop',
 }
 
-// ── applyTick ──────────────────────────────────────────────────────────────
+// ── applyElapsed ───────────────────────────────────────────────────────────
 
-describe('applyTick', () => {
-  it('decrements remaining by 1', () => {
-    const { next } = applyTick(BASE)
-    expect(next.remaining).toBe(1499)
+describe('applyElapsed', () => {
+  const anchor = { at: 10_000, remaining: 1500 }
+
+  it('counts down whole seconds of wall-clock time since the anchor', () => {
+    const { next, endedAt } = applyElapsed(BASE, anchor, 10_000 + 90_500)
+    expect(next.remaining).toBe(1410)
+    expect(endedAt).toBeNull()
   })
 
-  it('does not tick when not running', () => {
-    const { next, sessionEnded } = applyTick({ ...BASE, running: false })
-    expect(next.remaining).toBe(1500)
-    expect(sessionEnded).toBe(false)
+  it('does not move a paused timer', () => {
+    const paused = { ...BASE, running: false }
+    expect(applyElapsed(paused, anchor, 99_999).next).toBe(paused)
   })
 
-  it('signals sessionEnded when remaining reaches 0', () => {
-    const { next, sessionEnded } = applyTick({ ...BASE, remaining: 1 })
+  it('stops at zero and reports the deadline when a session is crossed', () => {
+    const { next, endedAt } = applyElapsed(BASE, anchor, 10_000 + 2_000_000)
     expect(next.remaining).toBe(0)
-    expect(sessionEnded).toBe(true)
+    expect(endedAt).toBe(10_000 + 1_500_000)
   })
 
-  it('does not signal sessionEnded at remaining > 0', () => {
-    const { sessionEnded } = applyTick({ ...BASE, remaining: 2 })
-    expect(sessionEnded).toBe(false)
-  })
-
-  it('allows remaining to go negative (overtime continues past zero)', () => {
-    // Simulate a second tick after session end in overtime mode
-    const overtimeState: TimerState = { ...BASE, completionBehavior: 'overtime', remaining: 0 }
-    // First tick from 0 → -1 (overtime already started, timer still running)
-    const { next, sessionEnded } = applyTick({ ...overtimeState, remaining: -1 })
-    expect(next.remaining).toBe(-2)
-    expect(sessionEnded).toBe(false)
+  it('lets overtime go negative without ending again', () => {
+    const overtime = { ...BASE, completionBehavior: 'overtime' as const, remaining: 0 }
+    const { next, endedAt } = applyElapsed(overtime, { at: 0, remaining: 0 }, 45_000)
+    expect(next.remaining).toBe(-45)
+    expect(endedAt).toBeNull()
   })
 })
 
@@ -202,64 +197,38 @@ describe('applySessionEnd — break sessions queue paused focus', () => {
   })
 })
 
-// ── Overtime reset scenario ────────────────────────────────────────────────
-// The RESET path for overtime is handled in background.ts, not timer-logic.ts.
-// These tests verify the state transitions that background.ts performs.
+// ── applyReset / applySkip ─────────────────────────────────────────────────
 
-describe('overtime reset scenario', () => {
-  it('reset during overtime queues the correct short break', () => {
-    // sessionsCompleted=1, longBreakAfter=5 → short break
-    const overtimeState: TimerState = {
-      ...BASE,
-      completionBehavior: 'overtime',
-      remaining: -45,
-      running: true,
-      sessionsCompleted: 1,
-    }
-    // Simulate background.ts RESET: mode=work && remaining<=0 → queue break
-    const isLong =
-      overtimeState.longBreakEnabled &&
-      overtimeState.sessionsCompleted % overtimeState.longBreakAfter === 0
-    const breakMode = isLong ? 'long_break' : 'short_break'
-    const breakDuration = isLong
-      ? overtimeState.longBreakDuration
-      : overtimeState.shortBreakDuration
-    const reset = {
-      ...overtimeState,
-      running: false,
-      mode: breakMode,
-      total: breakDuration,
-      remaining: breakDuration,
-    }
-    expect(reset.running).toBe(false)
-    expect(reset.mode).toBe('short_break')
-    expect(reset.remaining).toBe(BASE.shortBreakDuration)
+describe('applyReset', () => {
+  it('rewinds the current phase and stops', () => {
+    const result = applyReset({ ...BASE, remaining: 600 })
+    expect(result).toMatchObject({ running: false, mode: 'work', remaining: 1500 })
   })
 
-  it('reset during overtime queues long break on the correct cycle', () => {
-    // sessionsCompleted=5, longBreakAfter=5 → long break
-    const overtimeState: TimerState = {
-      ...BASE,
-      completionBehavior: 'overtime',
-      remaining: -10,
-      running: true,
-      sessionsCompleted: 5,
-    }
-    const isLong =
-      overtimeState.longBreakEnabled &&
-      overtimeState.sessionsCompleted % overtimeState.longBreakAfter === 0
-    const breakMode = isLong ? 'long_break' : 'short_break'
-    const breakDuration = isLong
-      ? overtimeState.longBreakDuration
-      : overtimeState.shortBreakDuration
-    const reset = {
-      ...overtimeState,
+  it('queues the earned short break when reset during overtime', () => {
+    const result = applyReset({ ...BASE, remaining: -45, sessionsCompleted: 1 })
+    expect(result).toMatchObject({ running: false, mode: 'short_break', remaining: 300 })
+  })
+
+  it('queues a long break on the long-break cycle', () => {
+    const result = applyReset({ ...BASE, remaining: -10, sessionsCompleted: 5 })
+    expect(result).toMatchObject({ mode: 'long_break', remaining: 900 })
+  })
+})
+
+describe('applySkip', () => {
+  it('counts a skipped focus session toward the long-break cycle', () => {
+    const result = applySkip({ ...BASE, sessionsCompleted: 4 })
+    expect(result).toMatchObject({
       running: false,
-      mode: breakMode,
-      total: breakDuration,
-      remaining: breakDuration,
-    }
-    expect(reset.mode).toBe('long_break')
-    expect(reset.remaining).toBe(BASE.longBreakDuration)
+      sessionsCompleted: 5,
+      mode: 'long_break',
+      remaining: 900,
+    })
+  })
+
+  it('skips a break to a paused focus session', () => {
+    const result = applySkip({ ...BASE, mode: 'short_break', remaining: 100, total: 300 })
+    expect(result).toMatchObject({ running: false, mode: 'work', total: 1500, remaining: 1500 })
   })
 })

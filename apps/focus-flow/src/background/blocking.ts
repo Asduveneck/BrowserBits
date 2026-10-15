@@ -28,7 +28,8 @@ import type {
   BlockedStatus,
   BlockingMode,
 } from '../lib/blocking'
-import { chromeRules, diffRules, validatedDestination } from './blocking-rules'
+import { diffRules, validatedDestination } from '@browserbits/blocker-dnr'
+import { dnrRules } from './blocking-rules'
 
 export const BLOCKING_ALARM = 'blockingTransition'
 export const BLOCKING_RECHECK = 'blockingRecheck'
@@ -96,16 +97,19 @@ export class BlockingController {
     await this.sync()
   }
 
-  private async preflight(settings: BlockingSettings, plan: ReturnType<typeof chromeRules>) {
+  private async preflight(settings: BlockingSettings, plan: ReturnType<typeof dnrRules>) {
     const origins = blockingOrigins(settings)
     if (origins.length && !(await chrome.permissions.contains({ origins })))
       throw new Error('Site access is missing. Save the lists to grant access to their domains.')
     const dnr = chrome.declarativeNetRequest
-    if (plan.dynamic.length + plan.session.length > dnr.MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES)
+    if (
+      plan.dynamic.length > dnr.MAX_NUMBER_OF_DYNAMIC_RULES ||
+      plan.session.length > dnr.MAX_NUMBER_OF_SESSION_RULES
+    )
       throw new Error('Too many blocking rules. Remove some site patterns.')
     for (const rules of [plan.dynamic, plan.session]) {
       if (rules.length > dnr.MAX_NUMBER_OF_REGEX_RULES)
-        throw new Error('Too many site patterns for Chrome’s regex limit. Shorten the lists.')
+        throw new Error('Too many site patterns for the browser’s regex limit. Shorten the lists.')
       for (const rule of rules) {
         const regex = rule.condition.regexFilter!
         if (this.checkedRegexes.has(regex)) continue
@@ -116,14 +120,14 @@ export class BlockingController {
         })
         if (!result.isSupported)
           throw new Error(
-            `Chrome cannot enforce a site pattern (${result.reason ?? 'unsupported regex'}). Shorten the pattern.`,
+            `The browser cannot enforce a site pattern (${result.reason ?? 'unsupported regex'}). Shorten the pattern.`,
           )
         this.checkedRegexes.add(regex)
       }
     }
   }
 
-  private async apply(plan: ReturnType<typeof chromeRules>) {
+  private async apply(plan: ReturnType<typeof dnrRules>) {
     const dnr = chrome.declarativeNetRequest
     const session = diffRules(await dnr.getSessionRules(), plan.session)
     // Revoke stale allows before modifying dynamic restrictions.
@@ -159,7 +163,7 @@ export class BlockingController {
     const candidate = parseBlockingSettings(input)
     const snapshot = this.snapshot(candidate)
     const grants = this.reconcile(snapshot, candidate)
-    const plan = chromeRules(candidate, this.current().progress, snapshot, grants, this.page)
+    const plan = dnrRules(candidate, this.current().progress, snapshot, grants, this.page)
     // Validate every configured pattern even while an allowance currently hides it.
     const enforced = {
       ...snapshot,
@@ -170,7 +174,7 @@ export class BlockingController {
     }
     await this.preflight(
       candidate,
-      chromeRules(candidate, this.current().progress, enforced, grants, this.page),
+      dnrRules(candidate, this.current().progress, enforced, grants, this.page),
     )
     await this.preflight(candidate, plan)
     const old = this.settings
@@ -208,7 +212,7 @@ export class BlockingController {
       this.grants = this.reconcile(snapshot)
       await this.persistRuntime(snapshot)
       this.previous = snapshot
-      const plan = chromeRules(
+      const plan = dnrRules(
         this.settings,
         this.current().progress,
         snapshot,

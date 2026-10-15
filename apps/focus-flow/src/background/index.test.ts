@@ -2,7 +2,6 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import type { BgMessage, Task, WorkSession, DelegationSession } from '../types'
 let data: Record<string, unknown>
 let listener: (msg: BgMessage, sender: object, respond: (r: unknown) => void) => void
-let storageListener: (changes: Record<string, { newValue: unknown }>, area: string) => void
 const tasks: Task[] = ['A', 'B', 'C'].map((id) => ({ id, text: id, depth: 0, checked: false }))
 async function send(msg: BgMessage) {
   return new Promise((resolve) =>
@@ -12,9 +11,7 @@ async function send(msg: BgMessage) {
 const sessions = () => data.workSessions as WorkSession[]
 const delegations = () => data.delegationSessions as DelegationSession[]
 async function pin(id: string) {
-  data.pinnedTaskId = id
-  storageListener({ pinnedTaskId: { newValue: id } }, 'local')
-  await send({ type: 'GET_STATE' })
+  await send({ type: 'SET_PIN', taskId: id })
 }
 beforeEach(async () => {
   vi.resetModules()
@@ -38,11 +35,6 @@ beforeEach(async () => {
           Object.assign(data, structuredClone(patch))
           return Promise.resolve()
         }),
-      },
-      onChanged: {
-        addListener: (fn: typeof storageListener) => {
-          storageListener = fn
-        },
       },
     },
     runtime: {
@@ -68,7 +60,8 @@ beforeEach(async () => {
       onAdded: { addListener: vi.fn() },
     },
     declarativeNetRequest: {
-      MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES: 5000,
+      MAX_NUMBER_OF_DYNAMIC_RULES: 5000,
+      MAX_NUMBER_OF_SESSION_RULES: 5000,
       MAX_NUMBER_OF_REGEX_RULES: 1000,
       getDynamicRules: vi.fn(async () => []),
       getSessionRules: vi.fn(async () => []),
@@ -242,10 +235,11 @@ it('promotes parking items to the bottom without disturbing active work or deleg
   expect(data.tasks).toHaveLength(4)
 })
 
-async function tick(count = 1) {
+/** Let `seconds` of wall-clock time pass, then deliver a heartbeat alarm. */
+async function tick(seconds = 1) {
+  vi.setSystemTime(Date.now() + seconds * 1000)
   const alarm = vi.mocked(chrome.alarms.onAlarm.addListener).mock.calls.at(-1)![0]
-  for (let index = 0; index < count; index++)
-    alarm({ name: 'timerTick', scheduledTime: Date.now() })
+  alarm({ name: 'timerTick', scheduledTime: Date.now() })
   await send({ type: 'GET_STATE' })
 }
 it('counts full work completions while disabled, excludes extensions, skips, and breaks', async () => {
@@ -313,6 +307,8 @@ it('preserves counted sessions across worker recovery without counting an extens
   })
   await tick()
   expect(data.blockingProgress).toMatchObject({ completed: 1, countedCurrentSession: true })
+  // A long gap (browser closed) pauses the timer at the last confirmed tick.
+  vi.setSystemTime(Date.now() + 10 * 60_000)
   vi.resetModules()
   await import('./index')
   await send({ type: 'GET_STATE' })
@@ -321,4 +317,58 @@ it('preserves counted sessions across worker recovery without counting an extens
   await send({ type: 'START' })
   await tick(300)
   expect(data.blockingProgress).toMatchObject({ completed: 1 })
+})
+
+it('keeps time from the wall clock when ticks arrive late', async () => {
+  await send({ type: 'START' })
+  await tick(90)
+  expect(data.timerState).toMatchObject({ running: true, remaining: 25 * 60 - 90 })
+})
+
+it('ends a session at its deadline even when the tick arrives much later', async () => {
+  await send({ type: 'SET_TIMER', payload: { remaining: 10, running: true } })
+  await tick(45)
+  expect(data.timerState).toMatchObject({ running: false, mode: 'short_break' })
+  expect(sessions().at(-1)).toMatchObject({ taskId: 'A', endedAt: 110000 })
+})
+
+it('uses a heartbeat alarm no faster than Chrome allows for packed extensions', async () => {
+  await send({ type: 'START' })
+  expect(chrome.alarms.create).toHaveBeenCalledWith('timerTick', { periodInMinutes: 0.5 })
+  await send({ type: 'PAUSE' })
+  expect(chrome.alarms.clear).toHaveBeenCalledWith('timerTick')
+})
+
+it('resumes a running timer when the worker restarts between heartbeats', async () => {
+  await send({ type: 'START' })
+  vi.setSystemTime(120000)
+  vi.resetModules()
+  await import('./index')
+  await send({ type: 'GET_STATE' })
+  expect(data.timerState).toMatchObject({ running: true, remaining: 25 * 60 - 20 })
+  expect(data.activeWorkSegment).toMatchObject({ taskId: 'A', startedAt: 100000 })
+  expect(sessions() ?? []).toHaveLength(0)
+})
+
+const complete = (id: string) =>
+  (data.tasks as Task[]).map((t) => (t.id === id ? { ...t, checked: true } : t))
+
+it('unpins a pinned task that is deleted', async () => {
+  await send({ type: 'SET_TASKS', tasks: (data.tasks as Task[]).filter((t) => t.id !== 'A') })
+  expect(data.pinnedTaskId).toBeNull()
+})
+
+it('unpins a completed pinned task unless auto-advance is on', async () => {
+  await send({ type: 'SET_TASKS', tasks: complete('A') })
+  expect(data.pinnedTaskId).toBeNull()
+})
+
+it('auto-advances the pin and its work segment when the pinned task is completed', async () => {
+  data.pinAdvanceBehavior = 'auto-advance'
+  await send({ type: 'START' })
+  vi.setSystemTime(160000)
+  await send({ type: 'SET_TASKS', tasks: complete('A') })
+  expect(data.pinnedTaskId).toBe('B')
+  expect(sessions()).toMatchObject([{ taskId: 'A', startedAt: 100000, endedAt: 160000 }])
+  expect(data.activeWorkSegment).toMatchObject({ taskId: 'B', startedAt: 160000 })
 })

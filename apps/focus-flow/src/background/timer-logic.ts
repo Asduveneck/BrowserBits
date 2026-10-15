@@ -1,16 +1,59 @@
-// src/timer-logic.ts
 // Pure state-transition functions for the Pomodoro timer.
-// Kept separate from background.ts so they can be unit-tested without Chrome globals.
+// Kept separate from the worker so they can be unit-tested without Chrome globals.
 import type { TimerState } from '../types'
 
+export const DEFAULT_TIMER_STATE: TimerState = {
+  running: false,
+  mode: 'work',
+  remaining: 25 * 60,
+  total: 25 * 60,
+  sessionsCompleted: 0,
+  workDuration: 25 * 60,
+  longBreakDuration: 15 * 60,
+  shortBreakDuration: 5 * 60,
+  longBreakAfter: 5,
+  longBreakEnabled: true,
+  customDurations: [],
+  notificationSetting: 'quiet',
+  completionBehavior: 'stop',
+}
+
+/** Wall-clock reference for a running countdown: `remaining` seconds were left at `at` (epoch ms). */
+export interface TimerAnchor {
+  at: number
+  remaining: number
+}
+
 /**
- * Apply one timer tick (one second). Returns new state and whether the
- * session just ended (remaining crossed zero).
+ * Move a running countdown to wall-clock time `now`. When the countdown
+ * crosses zero, stop at zero and report when the session ended so the caller
+ * can apply session-end effects and continue from there.
  */
-export function applyTick(state: TimerState): { next: TimerState; sessionEnded: boolean } {
-  if (!state.running) return { next: state, sessionEnded: false }
-  const next = { ...state, remaining: state.remaining - 1 }
-  return { next, sessionEnded: next.remaining === 0 }
+export function applyElapsed(
+  state: TimerState,
+  anchor: TimerAnchor,
+  now: number,
+): { next: TimerState; endedAt: number | null } {
+  if (!state.running) return { next: state, endedAt: null }
+  const remaining = anchor.remaining - Math.floor((now - anchor.at) / 1000)
+  if (state.remaining > 0 && remaining <= 0) {
+    return { next: { ...state, remaining: 0 }, endedAt: anchor.at + anchor.remaining * 1000 }
+  }
+  return { next: { ...state, remaining }, endedAt: null }
+}
+
+/** Queue the break that follows `sessionsCompleted` focus sessions, paused. */
+function queueBreak(state: TimerState, sessionsCompleted: number): TimerState {
+  const isLong = state.longBreakEnabled && sessionsCompleted % state.longBreakAfter === 0
+  const total = isLong ? state.longBreakDuration : state.shortBreakDuration
+  return {
+    ...state,
+    sessionsCompleted,
+    running: false,
+    mode: isLong ? 'long_break' : 'short_break',
+    total,
+    remaining: total,
+  }
 }
 
 /**
@@ -20,11 +63,11 @@ export function applyTick(state: TimerState): { next: TimerState; sessionEnded: 
  * - Break sessions always stop regardless of completionBehavior.
  * - Work sessions follow completionBehavior:
  *   - 'stop'     → running=false, queues the correct break (short or long) paused
- *   - 'add-five' → remaining += 300, keep running, sessionsCompleted++
- *   - 'overtime' → keep running (remaining goes negative on next ticks), sessionsCompleted++
- *                  The correct break is queued when the user hits reset (handled in background.ts)
+ *   - 'add-five' → remaining = 300, keep running, sessionsCompleted++
+ *   - 'overtime' → keep running (remaining goes negative), sessionsCompleted++
+ *                  The correct break is queued when the user resets (see applyReset)
  *
- * The caller is responsible for notifications; this function only mutates state.
+ * The caller is responsible for notifications; this function only computes state.
  */
 export function applySessionEnd(state: TimerState): TimerState {
   if (state.mode !== 'work') {
@@ -44,23 +87,29 @@ export function applySessionEnd(state: TimerState): TimerState {
     case 'add-five':
       return { ...state, sessionsCompleted, remaining: 5 * 60 }
     case 'overtime':
-      // Keep running; remaining will continue decreasing below 0 on subsequent ticks.
-      // Break queuing happens in the RESET handler when remaining <= 0.
       return { ...state, sessionsCompleted }
     case 'stop':
-    default: {
-      // Queue the correct break, paused — user starts it when ready.
-      const isLong = state.longBreakEnabled && sessionsCompleted % state.longBreakAfter === 0
-      const breakMode = isLong ? ('long_break' as const) : ('short_break' as const)
-      const breakDuration = isLong ? state.longBreakDuration : state.shortBreakDuration
-      return {
-        ...state,
-        sessionsCompleted,
-        running: false,
-        mode: breakMode,
-        total: breakDuration,
-        remaining: breakDuration,
-      }
-    }
+    default:
+      return queueBreak(state, sessionsCompleted)
+  }
+}
+
+/** Stop and rewind the current phase; resetting overtime queues the break that was earned. */
+export function applyReset(state: TimerState): TimerState {
+  if (state.mode === 'work' && state.remaining <= 0) {
+    return queueBreak(state, state.sessionsCompleted)
+  }
+  return { ...state, running: false, remaining: state.total }
+}
+
+/** Stop and jump to the next phase. Skipping focus counts toward the long-break cycle. */
+export function applySkip(state: TimerState): TimerState {
+  if (state.mode === 'work') return queueBreak(state, state.sessionsCompleted + 1)
+  return {
+    ...state,
+    running: false,
+    mode: 'work',
+    total: state.workDuration,
+    remaining: state.workDuration,
   }
 }

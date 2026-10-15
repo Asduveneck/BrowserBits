@@ -31,7 +31,7 @@ export function addExceptionRules(
     // Every emitted rule is regex-based; avoid constructing an unbounded cross product.
     if (target.length > 1000)
       throw new Error(
-        'Too many exception combinations for Chrome. Reduce site or exception patterns.',
+        'Too many exception combinations for the browser. Reduce site or exception patterns.',
       )
   }
   for (const exception of exceptions) {

@@ -17,7 +17,8 @@ function regexFilter(pattern: ParsedPattern): string {
   // URL serialization lowercases DNS hosts; paths remain case-sensitive.
   const host = escapeRegex(pattern.hostname)
   const path = escapeRegex(pattern.pathPrefix || '/')
-  return `^https?://(?:[^/?#@]*@)?(?:[^/?#:@]+\\.)?${host}\\.?(?::[0-9]+)?${path}`
+  // Match the whole URL so a DNR regexSubstitution `\0` carries all of it.
+  return `^https?://(?:[^/?#@]*@)?(?:[^/?#:@]+\\.)?${host}\\.?(?::[0-9]+)?${path}.*$`
 }
 
 function validateRedirect(url: string | undefined, field: string): void {
@@ -29,7 +30,7 @@ function validateRedirect(url: string | undefined, field: string): void {
     throw new Error(`${field}: expected an absolute redirect URL`)
   }
   if (
-    !['http:', 'https:', 'chrome-extension:'].includes(parsed.protocol) ||
+    !['http:', 'https:', 'chrome-extension:', 'moz-extension:'].includes(parsed.protocol) ||
     !parsed.hostname ||
     parsed.username ||
     parsed.password

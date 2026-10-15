@@ -89,7 +89,7 @@ export interface ReconcileGrantsInput {
 }
 
 export interface DnrCompileOptions {
-  /** Absolute HTTP(S) or chrome-extension URL, resolved by the adapter. */
+  /** Absolute HTTP(S), chrome-extension, or moz-extension URL, resolved by the adapter. */
   readonly hardRedirectUrl?: string
   readonly softRedirectUrl?: string
 }

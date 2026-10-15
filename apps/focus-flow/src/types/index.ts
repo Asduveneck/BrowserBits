@@ -94,6 +94,7 @@ export type BgMessage =
   | { type: 'END_DELEGATION'; taskId: string; resume?: boolean }
   | { type: 'START_REVIEW'; taskId: string; startFocus?: boolean }
   | { type: 'END_REVIEW' }
+  | { type: 'SET_PIN'; taskId: string | null }
   | { type: 'GET_STATE' }
   | { type: 'START' }
   | { type: 'PAUSE' }

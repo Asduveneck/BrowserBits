@@ -9,13 +9,12 @@ reusable procedures — _skills_ — that can be invoked to accomplish common ta
 
 ## Conceptual distinction
 
-| File / location                  | Audience                             | Purpose                                                                                              |
-| -------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `AGENTS.md`                      | AI coding agents                     | Persistent context and rules for this repo. Always in effect. Read it at the start of every session. |
-| `.ai/skills/`                    | AI coding agents (invoked on demand) | Reusable task-specific procedures. Not always in effect — invoke them when the task matches.         |
-| `.ai/chatgpt-project-context.md` | ChatGPT Projects                     | Short, paste-ready project context derived from the authoritative repository guidance.               |
-| `README.md`                      | Humans                               | Setup, usage, and overview.                                                                          |
-| Inline code comments             | Humans and agents reading that file  | Explanation of non-obvious local decisions.                                                          |
+| File / location      | Audience                             | Purpose                                                                                              |
+| -------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `AGENTS.md`          | AI coding agents                     | Persistent context and rules for this repo. Always in effect. Read it at the start of every session. |
+| `.ai/skills/`        | AI coding agents (invoked on demand) | Reusable task-specific procedures. Not always in effect — invoke them when the task matches.         |
+| `README.md`          | Humans                               | Setup, usage, and overview.                                                                          |
+| Inline code comments | Humans and agents reading that file  | Explanation of non-obvious local decisions.                                                          |
 
 Think of `AGENTS.md` as standing orders and `.ai/skills/` as standard operating
 procedures you pull out when you need them.
@@ -38,10 +37,6 @@ If a specific coding tool has a native convention for loading skills or prompts
 (e.g. Claude Code slash commands, Codex system prompts), a thin adapter may live
 alongside or reference the canonical `.ai/` material. The canonical version
 always lives here. Do not maintain two separate copies of the same instructions.
-
-`chatgpt-project-context.md` is such an adapter: paste or upload it into a ChatGPT
-Project for concise orientation, while treating `AGENTS.md` as authoritative for
-repository work.
 
 ---
 

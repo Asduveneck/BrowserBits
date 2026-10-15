@@ -2,9 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 
-// Focus Flow uses a manual multi-entry Rollup config rather than CRXJS.
-// The original developer tried CRXJS but kept this approach. The postbuild
-// script (see package.json) copies manifest.json and icons into dist/.
+// Focus Flow uses a static manifest and a manual multi-entry Rollup config
+// rather than CRXJS. The postbuild script (see package.json) copies
+// manifest.json and icons into dist/.
 export default defineConfig({
   plugins: [react()],
   base: './',

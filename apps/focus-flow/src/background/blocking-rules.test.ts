@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { createGrant } from '@browserbits/blocker-core'
 import { blockingSnapshot, DEFAULT_BLOCKING_SETTINGS, readProgress } from '../lib/blocking'
-import { chromeRules, diffRules, validatedDestination } from './blocking-rules'
+import { diffRules } from '@browserbits/blocker-dnr'
+import { dnrRules } from './blocking-rules'
 
 const now = new Date(2026, 8, 26, 9).getTime()
 const progress = readProgress(undefined, now)
@@ -11,7 +12,7 @@ it('retains full escaped path/query in redirect substitution', () => {
   const settings = structuredClone(DEFAULT_BLOCKING_SETTINGS)
   settings.enabled = true
   settings.soft.patterns = ['example.com/news']
-  const rules = chromeRules(
+  const rules = dnrRules(
     settings,
     progress,
     blockingSnapshot(settings, progress, focus, now),
@@ -38,7 +39,7 @@ it('raises gate restrictions above more-specific soft rules and existing grants'
     context: { ...snapshot.context, tabId: 2 },
     durationMs: 60_000,
   })
-  const rules = chromeRules(settings, progress, snapshot, [grant], page)
+  const rules = dnrRules(settings, progress, snapshot, [grant], page)
   const gate = rules.dynamic.find((r) => !r.condition.regexFilter!.includes('news'))!
   expect(gate.priority).toBeGreaterThan(rules.session[0].priority!)
   expect(gate.priority).toBeGreaterThan(rules.dynamic.find((r) => r !== gate)!.priority!)
@@ -47,7 +48,7 @@ it('diffs full rule bodies with stable IDs across edits and input reordering', (
   const settings = structuredClone(DEFAULT_BLOCKING_SETTINGS)
   settings.enabled = true
   settings.soft.patterns = ['example.com', 'other.org']
-  const first = chromeRules(
+  const first = dnrRules(
     settings,
     progress,
     blockingSnapshot(settings, progress, focus, now),
@@ -55,7 +56,7 @@ it('diffs full rule bodies with stable IDs across edits and input reordering', (
     page,
   ).dynamic
   settings.soft.patterns.reverse()
-  const same = chromeRules(
+  const same = dnrRules(
     settings,
     progress,
     blockingSnapshot(settings, progress, focus, now),
@@ -67,19 +68,6 @@ it('diffs full rule bodies with stable IDs across edits and input reordering', (
   expect(diffRules(first, changed).removeRuleIds).toHaveLength(2)
   expect(diffRules(first, changed).addRules).toHaveLength(2)
 })
-it('rejects unsafe destination schemes and credentials', () => {
-  for (const url of [
-    'javascript:alert(1)',
-    'chrome://settings',
-    'https://u:p@example.com',
-    'garbage',
-  ])
-    expect(() => validatedDestination(url)).toThrow()
-  expect(validatedDestination('https://example.com/a%2Fb?q=%26')).toBe(
-    'https://example.com/a%2Fb?q=%26',
-  )
-})
-
 it('keeps scoped exceptions, gates, and DNR decisions consistent across overlapping lists', async () => {
   const { blockingDecision, parseBlockingSettings, policyForUrl } = await import('../lib/blocking')
   for (const softException of [false, true])
@@ -127,7 +115,7 @@ it('keeps scoped exceptions, gates, and DNR decisions consistent across overlapp
                       ]
                     : []
                 for (const withGrants of [[], grants]) {
-                  const plan = chromeRules(parsed, progress, snapshot, withGrants, page)
+                  const plan = dnrRules(parsed, progress, snapshot, withGrants, page)
                   const matched = [...plan.dynamic, ...plan.session]
                     .filter(
                       (rule) =>

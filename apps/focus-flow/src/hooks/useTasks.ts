@@ -3,10 +3,6 @@ import { useState, useEffect, useCallback } from 'react'
 import type { Task } from '../types'
 import { subtreeEnd, toggleTaskChecked } from '../lib/taskTree'
 
-function uid() {
-  return Math.random().toString(36).slice(2, 10)
-}
-
 const hasExtStorage = typeof chrome !== 'undefined' && !!chrome.storage?.local
 
 function storageGet(cb: (tasks: Task[] | undefined) => void) {
@@ -57,7 +53,7 @@ export function useTasks() {
   // ── CRUD ────────────────────────────────────────────────────────────────
 
   const addTask = useCallback((text: string, depth: number, afterId?: string): string => {
-    const newTask: Task = { id: uid(), text, depth, checked: false }
+    const newTask: Task = { id: crypto.randomUUID(), text, depth, checked: false }
     const resultId = newTask.id
     setTasksRaw((prev) => {
       let next: Task[]
@@ -156,7 +152,7 @@ export function useTasks() {
         const m = line.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.+)$/)
         if (!m) continue
         imported.push({
-          id: uid(),
+          id: crypto.randomUUID(),
           text: m[3].trim(),
           depth: Math.floor(m[1].length / 2),
           checked: m[2].toLowerCase() === 'x',

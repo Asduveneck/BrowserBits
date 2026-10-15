@@ -1,7 +1,8 @@
 # BrowserBits
 
-A monorepo for building small, independently installable Chrome extensions —
+A monorepo for building small, independently installable browser extensions —
 and a personal playground for practising AI-assisted software development.
+Chrome is the primary target; Focus Flow also ships for Firefox.
 
 ---
 
@@ -14,6 +15,7 @@ BrowserBits/
 │   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
 │   └── playground/       # Proof-of-concept extension (popup + background + scripting)
 ├── packages/
+│   ├── blocker-dnr/      # declarativeNetRequest adapter for blocker-core
 │   ├── blocker-core/     # Browser-independent blocking policy engine
 │   ├── extension-utils/  # Typed Chrome API helpers
 │   └── ui/               # Shared React components
@@ -22,7 +24,7 @@ BrowserBits/
 └── README.md
 ```
 
-- **`apps/`** — each subdirectory is an independent Chrome extension. Build and
+- **`apps/`** — each subdirectory is an independent browser extension. Build and
   install them separately.
 - **`packages/`** — shared TypeScript libraries. No build step; Vite in each app
   compiles them directly from source.
@@ -40,7 +42,7 @@ BrowserBits/
 ## Installation
 
 ```bash
-git clone <repo-url> BrowserBits
+git clone TODO-REPO-URL BrowserBits
 cd BrowserBits
 
 # Use the correct Node version
@@ -77,6 +79,18 @@ Corepack.
 
 `pnpm dev` targets the playground by default. Use `--filter` to target another
 app, such as `pnpm --filter attention-guard dev`.
+
+## Running Focus Flow
+
+```bash
+pnpm --filter focus-flow build
+# Output: apps/focus-flow/dist/ (Chrome) and apps/focus-flow/dist-firefox/ (Firefox)
+```
+
+Load `dist/` as an unpacked extension in Chrome, or `dist-firefox/manifest.json`
+as a temporary add-on from `about:debugging` in Firefox. See
+`apps/focus-flow/README.md` for features, permissions, and privacy, and
+`apps/focus-flow/RELEASING.md` for store releases.
 
 ## Running Attention Guard
 
@@ -180,10 +194,10 @@ pnpm test
 
 ### `@browserbits/ui`
 
-Reusable React components. Currently exports `Button`.
+Reusable React components. Currently exports `Button` and `CollapsibleSection`.
 
 ```ts
-import { Button } from '@browserbits/ui'
+import { Button, CollapsibleSection } from '@browserbits/ui'
 ```
 
 ### `@browserbits/extension-utils`
@@ -191,7 +205,7 @@ import { Button } from '@browserbits/ui'
 Typed helpers for Chrome APIs.
 
 ```ts
-import { getStorage, setStorage, sendToTab } from '@browserbits/extension-utils'
+import { getStorage, setStorage, removeStorage, sendToTab } from '@browserbits/extension-utils'
 ```
 
 Reference them in `package.json` with `"workspace:*"`:
@@ -207,8 +221,16 @@ Reference them in `package.json` with `"workspace:*"`:
 
 Browser-independent domain normalization, matching, condition evaluation,
 temporary grants, and declarative-net-request policy compilation. Focus Flow and
-Attention Guard consume the same core while keeping their Chrome adapters and
-product-specific state independent.
+Attention Guard consume the same core while keeping their product-specific state
+independent.
+
+### `@browserbits/blocker-dnr`
+
+The browser half of `blocker-core`: turns its rule templates into
+`declarativeNetRequest` rules with stable numeric IDs, diffs them against the
+installed rules, and validates the destination a blocked page reads back from its
+URL fragment. Product-specific rule shaping (priorities, scoped exceptions) stays
+in each app.
 
 ---
 
@@ -223,3 +245,9 @@ product-specific state independent.
 
 The goal is to make AI assistance predictable and reviewable, not to have AI
 generate everything automatically.
+
+---
+
+## License
+
+[MIT](LICENSE)

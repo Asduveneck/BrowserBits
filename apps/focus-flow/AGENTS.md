@@ -7,8 +7,12 @@ addition to the repository-wide instructions in the root `AGENTS.md`.
 
 Focus Flow routes task-list mutations through background messages so personal and
 delegated intervals are preserved before completion, deletion, or replacement.
-Keep delegation state worker-owned. Personal segments recover at the persisted
-last-confirmed tick; open delegations intentionally survive restarts. Calculation
+Keep delegation state and `pinnedTaskId` worker-owned: pages change the pin
+with a `SET_PIN` message, never by writing storage. The timer is anchored to the wall
+clock, not counted in alarm ticks: Chrome limits packed extensions to 30-second
+alarms. A worker restart within two minutes of the last tick resumes the timer
+and open segment; after a longer gap, personal segments close at the persisted
+last-confirmed tick. Open delegations intentionally survive restarts. Calculation
 and Markdown export helpers live in `src/lib/activity.ts` and must remain
 browser-independent. Do not include delegated elapsed time in personal totals.
 
@@ -41,3 +45,17 @@ exempted lists for evaluation and grants, and compiles matching scoped DNR rules
 in `src/background/blocking-exception-rules.ts`. An exception exempts only its own
 list's session gate; it must not suppress another list's restrictions. Maintain
 parity between evaluation, tab sweeps, grant creation, and compiled browser rules.
+
+## Firefox
+
+Focus Flow ships to Chrome 116+ and Firefox 153+ from one bundle. The build
+writes `dist/` for Chrome and `dist-firefox/` via `scripts/firefox-dist.mjs`,
+which derives the Firefox manifest from `public/manifest.json`. Keep browser
+differences in that script or as feature checks at the call site (for example,
+`chrome.offscreen` is absent in Firefox); do not add a cross-browser wrapper.
+Firefox 153 is the floor because blocked-page sender validation needs
+`MessageSender.documentId` and `getContexts({ documentIds })`; do not weaken that
+check to support older versions. Firefox rejects unknown options in API calls,
+so check its schema before passing Chrome-only fields. Pages must not load
+remote resources: fonts are bundled, and the privacy statement in the README says
+no data leaves the device.

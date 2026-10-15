@@ -49,7 +49,12 @@ export function ParkingShortcutSetting() {
       </SettingRow>
       <button
         className="import-btn"
-        onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+        onClick={() =>
+          // Firefox cannot open about:addons from tabs.create; it has its own API.
+          void (chrome.commands.openShortcutSettings
+            ? chrome.commands.openShortcutSettings()
+            : chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }))
+        }
       >
         Configure keyboard shortcut
       </button>

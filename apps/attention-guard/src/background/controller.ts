@@ -11,7 +11,8 @@ import {
   targetKey,
 } from '../lib/model'
 import type { RuntimeState, Settings, Status } from '../lib/model'
-import { chromeRules, diffRules, validatedDestination } from './rules'
+import { diffRules, validatedDestination } from '@browserbits/blocker-dnr'
+import { dnrRules } from './rules'
 
 export const TRANSITION_ALARM = 'attention-guard-transition'
 const SETTINGS_KEY = 'attentionGuardSettings'
@@ -46,7 +47,7 @@ export class AttentionGuardController {
       throw new Error('Site access is missing. Open Settings and save the rules to grant access.')
     }
     const dnr = chrome.declarativeNetRequest
-    if (rules.length > dnr.MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES) {
+    if (rules.length > dnr.MAX_NUMBER_OF_DYNAMIC_RULES) {
       throw new Error('Too many blocking rules. Remove some sites.')
     }
     if (rules.length > dnr.MAX_NUMBER_OF_REGEX_RULES) {
@@ -80,7 +81,7 @@ export class AttentionGuardController {
   async saveSettings(input: unknown) {
     const candidate = parseSettings(input)
     const current = snapshot(candidate, this.runtime, Date.now())
-    const rules = chromeRules(current, this.blockedPage)
+    const rules = dnrRules(current, this.blockedPage)
     await this.preflight(rules, candidate)
     await this.apply(rules)
     this.settings = candidate
@@ -219,7 +220,7 @@ export class AttentionGuardController {
       const current = snapshot(this.settings, this.runtime, now)
       this.runtime = current.runtime
       await chrome.storage.local.set({ [RUNTIME_KEY]: this.runtime })
-      const rules = chromeRules(current, this.blockedPage)
+      const rules = dnrRules(current, this.blockedPage)
       await this.preflight(rules, this.settings)
       await this.apply(rules)
       await this.sweep()

@@ -1,0 +1,12 @@
+/* src/fonts.css
+ *
+ * Bundled web fonts. Extension pages must not fetch fonts from a remote
+ * service: that would send each user's IP address to a third party.
+ */
+
+@import '@fontsource/dm-mono/300.css';
+@import '@fontsource/dm-mono/300-italic.css';
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';
+@import '@fontsource/syne/700.css';
+@import '@fontsource/syne/800.css';

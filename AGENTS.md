@@ -31,6 +31,7 @@ BrowserBits/
 │   ├── focus-flow/     # Focus timer, task manager, and session-aware blocking
 │   └── playground/     # Proof-of-concept extension (popup + background + scripting)
 ├── packages/           # Shared libraries consumed by apps
+│   ├── blocker-dnr/    # declarativeNetRequest adapter for blocker-core rule templates
 │   ├── blocker-core/   # Browser-independent URL blocking policy engine
 │   ├── ui/             # Reusable React components
 │   └── extension-utils/# Typed Chrome API helpers
@@ -186,8 +187,10 @@ The playground demonstrates `chrome.scripting.executeScript` with `activeTab`:
 
 ## Browser portability
 
-Chrome is the primary target. Do not build abstractions for hypothetical future
-Firefox or Safari support. However, avoid unnecessary architectural lock-in:
+Chrome is the primary target. Focus Flow also ships for Firefox 153+ from the
+same code: its build writes `dist/` for Chrome and `dist-firefox/` for Firefox
+(see `apps/focus-flow/AGENTS.md`). Do not build abstractions for hypothetical
+support in other apps or browsers. However, avoid unnecessary architectural lock-in:
 
 - **Prefer standard WebExtension concepts** where practical (they work in Chrome).
 - **Chrome-specific APIs are acceptable** when they provide real value.
@@ -240,6 +243,7 @@ pnpm test           # run all tests (Vitest)
 
 - `@browserbits/ui` — React components. Import from `@browserbits/ui`.
 - `@browserbits/extension-utils` — Chrome API helpers. Import from `@browserbits/extension-utils`.
+- `@browserbits/blocker-core` — browser-independent blocking policy. `@browserbits/blocker-dnr` converts its DNR templates to `declarativeNetRequest` rules (Chrome and Firefox); keep app-specific rule shaping in the app.
 - Packages export TypeScript source directly (no separate build step). Vite in the consuming app handles compilation.
 - Extend an existing package only when the capability fits its responsibility and
   has a concrete consumer. Do not create speculative utilities or dumping grounds.
@@ -286,7 +290,7 @@ Minimum before declaring done:
 4. Build every affected app with `pnpm --filter <app> build` — the root
    `pnpm build` command builds Playground only
 5. Inspect each affected app's `dist/manifest.json` — valid MV3, only necessary
-   permissions
+   permissions. For Focus Flow, also inspect `dist-firefox/manifest.json`
 
 ---
 

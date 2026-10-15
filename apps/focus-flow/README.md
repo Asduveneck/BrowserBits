@@ -1,6 +1,11 @@
 # Focus Flow
 
-A minimal Chrome extension for deep work. Combines a Pomodoro timer with a nested task list so you can track what you're working on without leaving your browser.
+A minimal browser extension for deep work, for Chrome 116+ and Firefox 153+. Combines a Pomodoro timer, a nested task list, and optional website blocking so you can track what you're working on without leaving your browser.
+
+## Install
+
+- **Firefox:** [Focus Flow on addons.mozilla.org](TODO-AMO-LINK)
+- **Chrome:** not yet published. Build from source and load it unpacked (see [Dev setup](#dev-setup)).
 
 ## Features
 
@@ -9,7 +14,11 @@ A minimal Chrome extension for deep work. Combines a Pomodoro timer with a neste
 - **Nested task list** — unlimited depth, inline editing, Tab to indent/outdent, drag-to-reorder, markdown import
 - **Cross-panel visibility** — the timer tab shows an expandable preview of your top 3 tasks; the task tab shows a compact mini-timer bar when a session is running
 - **Pin a task** — pin any task to a banner in the timer tab so you stay focused on one thing
-- **Persistent state** — tasks and timer config survive tab switches, popup closes, and browser restarts via `chrome.storage.local`
+- **Parking lot** — jot down distractions without leaving your session, from the Parking tab or an optional keyboard shortcut, then promote them to tasks later
+- **Delegation and Activity** — track tasks handed to someone else (or an AI), review time, and a dated timeline with Markdown export
+- **Website blocking** — optional soft and hard block lists with exceptions, break and time-of-day allowances, and daily focus-session requirements
+- **Focus mode and themes** — optionally hide the duration picker and task list while focusing; system, light, or dark appearance
+- **Persistent state** — tasks, timer, and settings survive tab switches, popup closes, and browser restarts in the browser's local extension storage
 - **Pop-out window** — detach into a standalone window via the ⤢ button
 
 ## Tech notes
@@ -17,7 +26,8 @@ A minimal Chrome extension for deep work. Combines a Pomodoro timer with a neste
 - React 19 + TypeScript
 - Vite with a manual multi-entry Rollup config (popup + background service worker built separately)
 - No UI libraries — all components and drag-to-reorder are hand-rolled with pointer events
-- `chrome.alarms` drives the timer tick in the background service worker; React state never owns the countdown
+- The background worker owns the countdown, anchored to the wall clock. A one-second interval pushes display ticks while the worker is alive, and a 30-second `chrome.alarms` heartbeat (Chrome's minimum for packed extensions; Firefox has no minimum) wakes it if the browser stops it. React state never owns the countdown
+- One codebase serves both browsers. Chrome runs `background.js` as a service worker; Firefox runs it as an event page. Only the manifest differs (see [Firefox](#firefox)); the code feature-detects the two remaining gaps (no `offscreen` API, no notification `silent` option)
 
 ## Dev setup
 
@@ -26,7 +36,7 @@ This extension lives in the BrowserBits monorepo. From the repo root:
 ```bash
 pnpm install
 
-# Build the extension
+# Build the extension: dist/ for Chrome, dist-firefox/ for Firefox
 pnpm --filter focus-flow build
 
 # Start the dev server (no CRXJS HMR — rebuild manually after changes)
@@ -44,6 +54,16 @@ refresh icon on the extension card in `chrome://extensions`.
 
 > If changes to `background.ts` aren't taking effect, try removing and re-adding the
 > extension entirely — the service worker can cache aggressively.
+
+To try the build in Firefox:
+
+1. Go to `about:debugging#/runtime/this-firefox`
+2. Click **Load Temporary Add-on…** and select `apps/focus-flow/dist-firefox/manifest.json`
+3. After a rebuild, click **Reload** on the add-on card
+
+Temporary add-ons are removed when Firefox restarts. Grant site access for website
+blocking from **Settings → Website blocking → Save**, or from the add-on's
+**Permissions** tab in `about:addons`.
 
 ## How to use
 
@@ -64,8 +84,9 @@ refresh icon on the extension card in `chrome://extensions`.
 - A completed break queues a fresh focus session but never starts it automatically
 - During a break, enabled suggestions replace the pinned-task banner; the pinned task remains selected and returns in Focus mode
 
-Healthy Breaks adds the narrowly scoped `offscreen` permission so the service worker can play
-the user-selected loud alert when no Focus Flow window is open.
+Healthy Breaks adds the narrowly scoped `offscreen` permission in Chrome so the service worker
+can play the user-selected loud alert when no Focus Flow window is open. Firefox plays it from its
+background page and does not request `offscreen`.
 
 ### Tasks
 
@@ -84,7 +105,18 @@ the user-selected loud alert when no Focus Flow window is open.
 - **Activity** provides a dated timeline and expandable task totals. **Copy** exports either view as a plain-text Markdown table. Use the pencil and trash controls on completed personal or delegated activity to correct or delete a session, or the top trash control to clear completed history.
 - Personal totals include work and review; delegated elapsed time is separate and may overlap. Parent totals include descendants once; the overall personal total counts each session once.
 - Closing records snapshots their task paths. Deleting, completing, clearing, or replacing tasks preserves recorded activity. Legacy sessions default to Work; their original labels are preserved.
-- Tasks and activity writes pass through the background worker. On restart, personal segments close at the last confirmed tick and the timer pauses. Delegations retain their original start time until explicitly closed.
+- Tasks and activity writes pass through the background worker. If the worker restarts within two minutes of its last tick, the timer and the open segment resume. After a longer gap (for example, the browser was closed), personal segments close at the last confirmed tick and the timer pauses. Delegations retain their original start time until explicitly closed.
+
+### Parking lot
+
+- Open the **🅿 Parking** tab, type a distraction, and press **Enter** to park it for later
+- Use **✎** to edit an item (**Esc** cancels), **↓** to move it to the bottom of your task list, or **🗑** to delete it
+- To capture without opening the popup, turn on **Settings → Task behavior → Parking capture shortcut**. The shortcut (suggested Ctrl/⌘+Shift+Y) opens a small capture window that closes after you save. Use **Configure keyboard shortcut** to change it
+
+### Appearance
+
+- **Settings → Appearance → Theme** follows your OS by default, or can be set to Light or Dark
+- **Minimize timer settings while in Focus** hides the duration picker and task list while a focus session runs
 
 ### Cross-panel
 
@@ -97,28 +129,38 @@ the user-selected loud alert when no Focus Flow window is open.
 src/
   main.tsx, App.tsx    # Popup entry and shell — owns hooks, renders panels
   App.css              # Popup styles
-  background/          # Service worker only — no React or DOM
-    index.ts           # Entry: timer, alarms, badge, notifications, message routing
+  background/          # Background worker only — no React or DOM
+    index.ts           # Entry: event queue and browser event wiring
+    messages.ts        # Routes page messages to the worker modules
+    state.ts           # Shared timer/progress state and the blocking controller
+    timer.ts           # Wall-clock countdown, session end, badge, heartbeat
     timer-logic.ts     # Pure timer state transitions
-    blocking.ts        # Chrome adapter for website blocking
+    activity.ts        # Work segments, delegation, review, and task changes
+    alerts.ts          # Notifications, break sound, healthy-break settings and tab
+    window.ts          # Detached pop-out window
+    blocking.ts        # Browser adapter for website blocking
     blocking-rules.ts  # Compiles blocking policy into DNR rules
     blocking-exception-rules.ts # Scoped DNR rules for list exceptions
-    parking.ts         # Parking-capture keyboard command
+    parking.ts         # Parking lot actions and capture keyboard command
   pages/               # Extra HTML entry points
     blocked/           # Blocked-site page
     break/             # Full-page break experience
-    offscreen.ts       # Offscreen document for audio
+    offscreen.ts       # Offscreen document for audio (Chrome only)
   Panel/               # Top-level popup tabs (timer, tasks, activity, parking, settings)
   components/          # Reusable popup components
   hooks/               # React hooks; talk to the worker via chrome.runtime.sendMessage
   lib/                 # Browser-independent logic (activity, blocking, breaks, tasks)
   types/index.ts       # Shared TypeScript types
+  types/browser.d.ts   # API declarations missing from @types/chrome
+scripts/
+  firefox-dist.mjs     # Postbuild: dist/ → dist-firefox/ with the Firefox manifest
 ```
 
 ## Website blocking
 
-Requires Chrome 116 or later. Blocked-page actions verify the active extension
-document with `runtime.getContexts`, without requesting broad tab access.
+Requires Chrome 116+ or Firefox 153+. Blocked-page actions verify the active
+extension document with `runtime.getContexts` and the sender's `documentId`,
+without requesting broad tab access; Firefox added both in version 153.
 
 Open **Settings → Website blocking** to configure independent soft and hard lists.
 Enter one bare hostname (including subdomains) or hostname/path prefix per line;
@@ -177,10 +219,10 @@ available; it does not reopen sites automatically. Only HTTP(S) top-level pages
 are covered; subresources are not blocked. Redirect handoff preserves the matched
 request path and query; a fragment not present in the network request may be lost.
 
-Chrome alarm delivery, worker recovery, and rule changes are asynchronous, so
-blocking transitions are not an exact-second guarantee. Focus Flow retains its
-existing timer recovery behavior: worker restart pauses the timer at its saved
-state, including a previously running break. Schedule and expiry alarms plus a
+Alarm delivery, worker recovery, and rule changes are asynchronous, so
+blocking transitions are not an exact-second guarantee. A worker restart within
+two minutes of the last tick resumes the timer; after a longer gap the timer
+pauses at its saved state, including a previously running break. Schedule and expiry alarms plus a
 one-minute reconciliation alarm keep restrictions current after clock changes.
 Enforcement errors appear in Settings and on blocked pages and are retried.
 
@@ -195,17 +237,23 @@ Vite build. Permission rationale is documented here because JSON has no comments
   but Save requests access only to configured domains, their subdomains, and
   their trailing-DNS-dot equivalents. Requests use separate HTTP and HTTPS
   patterns to match the manifest declarations. Denial leaves previous settings intact.
-  Previously granted site access can be revoked in Chrome’s extension settings.
+  Previously granted site access can be revoked in Chrome’s extension settings,
+  or in Firefox from the add-on's **Permissions** tab in `about:addons`.
 - `storage`: persists settings and daily progress locally, and keeps temporary
   bypasses in session storage.
 - `alarms`: wakes the worker for timer ticks, allowance boundaries, grant expiry,
   midnight, and periodic reconciliation.
-- Existing `notifications` and `offscreen`: timer notifications and break sounds.
+- Existing `notifications`: timer and break-end notifications.
+- `offscreen` (Chrome only): plays the loud break-end alert from a hidden
+  document, because Chrome's service worker cannot play audio. Firefox's manifest
+  omits it.
 
-Only the blocked HTML page is web-accessible for Chrome redirects; its bundled
-assets remain accessible from the extension’s own origin.
+Only the blocked HTML page is web-accessible, because both browsers let a page
+follow a redirect into an extension only to web-accessible resources; its bundled
+assets remain accessible from the extension’s own origin. A consequence is that
+sites can detect the extension by probing that page.
 The extension adds no content scripts, `tabs` permission, or blanket granted host
-access. Saving a list requires Chrome’s site-access prompt when needed.
+access. Saving a list shows the browser's site-access prompt when needed.
 
 ### Verification
 
@@ -215,5 +263,34 @@ extension. Use disposable example domains to check soft bypass and hard blocks,
 running/paused breaks, daily unlocks, and session prerequisites. Verify existing
 tabs reblock after bypass expiry and progress reset. Confirm extension reload
 clears bypasses while retaining settings and daily progress. Restore test settings
-to disabled/empty afterward. Logic and adapter tests use minimal Chrome mocks;
-they do not substitute for these browser checks.
+to disabled/empty afterward. Repeat in Firefox with `dist-firefox/`, and also
+check the loud break-end alert and **Configure keyboard shortcut**. Logic and
+adapter tests use minimal Chrome mocks; they do not substitute for these
+browser checks.
+
+## Firefox
+
+The build writes `dist-firefox/` by copying `dist/` without the offscreen page and
+deriving its manifest from `public/manifest.json` in `scripts/firefox-dist.mjs`:
+
+- `background.scripts` replaces `background.service_worker` (Firefox does not
+  support extension service workers)
+- `offscreen` is removed from `permissions`, and `minimum_chrome_version` is dropped
+- `browser_specific_settings.gecko` adds the add-on ID `focus-flow@browserbits`,
+  `strict_min_version` 153.0, and `data_collection_permissions` of `none`
+
+The suggested parking shortcut (Ctrl/⌘+Shift+Y) may conflict with Firefox's
+Downloads shortcut. If it is not assigned, set one under **about:addons → ⚙ →
+Manage Extension Shortcuts**, which **Configure keyboard shortcut** opens.
+
+Release steps for addons.mozilla.org are in [RELEASING.md](RELEASING.md).
+
+## Privacy
+
+Focus Flow does not collect, transmit, or sell any data. It makes no network
+requests of its own and contains no analytics or remote code. Tasks, timer state,
+activity history, and settings stay in the browser's extension storage on your
+device (`storage.local`); temporary blocking bypasses use `storage.session` and
+end with the browser session. Site access is requested only for domains you add
+to a blocking list, and is used only to redirect those pages to the blocked page.
+Uninstalling the extension deletes its stored data.

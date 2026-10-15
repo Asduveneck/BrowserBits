@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { snapshot } from '../lib/model'
 import type { Settings } from '../lib/model'
-import { chromeRules, diffRules } from './rules'
+import { diffRules } from '@browserbits/blocker-dnr'
+import { dnrRules } from './rules'
 
 const settings: Settings = {
   version: 1,
@@ -19,7 +20,7 @@ const settings: Settings = {
 
 describe('Attention Guard Chrome rule adapter', () => {
   it('compiles an active domain rule into a top-level redirect', () => {
-    const rules = chromeRules(
+    const rules = dnrRules(
       snapshot(settings, { deepWorkEndsAt: null, overrides: [] }, Date.now()),
       'chrome-extension://attention-guard/blocked.html',
     )
@@ -37,7 +38,7 @@ describe('Attention Guard Chrome rule adapter', () => {
 
   it('removes the rule while its target has temporary access', () => {
     const now = Date.now()
-    const rules = chromeRules(
+    const rules = dnrRules(
       snapshot(
         settings,
         {
@@ -55,7 +56,7 @@ describe('Attention Guard Chrome rule adapter', () => {
   })
 
   it('diffs complete rule bodies, not only stable IDs', () => {
-    const original = chromeRules(
+    const original = dnrRules(
       snapshot(settings, { deepWorkEndsAt: null, overrides: [] }, Date.now()),
       'chrome-extension://attention-guard/blocked.html',
     )

@@ -1,7 +1,12 @@
 # Attention Guard
 
 Attention Guard is a standalone BrowserBits Chrome extension for rule-based site
-blocking. Phase 1 supports always-on, scheduled, and Deep Work-only domain rules,
+blocking.
+
+> **Status:** work in progress. It is not published to any store; build it from
+> source to try it.
+
+The first phase supports always-on, scheduled, and Deep Work-only domain rules,
 plus 5, 10, and 15 minute temporary access.
 
 ## Build and install
@@ -26,5 +31,6 @@ Load `apps/attention-guard/dist` from `chrome://extensions` using **Load unpacke
 
 The background worker owns enforcement and runtime state. The React pages only
 send typed commands. Browser-independent matching, schedule evaluation, and DNR
-policy compilation come from `@browserbits/blocker-core`, which is also consumed
-by Focus Flow.
+policy compilation come from `@browserbits/blocker-core`; converting its templates
+into `declarativeNetRequest` rules comes from `@browserbits/blocker-dnr`. Both are also
+consumed by Focus Flow.

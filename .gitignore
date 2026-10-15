@@ -4,6 +4,7 @@ node_modules/
 
 # Build output
 dist/
+dist-*/
 build/
 out/
 
@@ -14,6 +15,9 @@ out/
 # Chrome extension build artifacts (in addition to dist/)
 *.crx
 *.pem
+
+# Store upload packages
+*.zip
 
 # Environment / secrets — never commit these
 .env

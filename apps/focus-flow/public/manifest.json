@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Focus Flow",
   "version": "1.0.0",
-  "description": "Pomodoro timer + nested task list for deep work",
+  "description": "Pomodoro timer, nested task list, and optional website blocking for deep work",
   "permissions": [
     "storage",
     "notifications",

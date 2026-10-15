@@ -1,12 +1,18 @@
 // src/hooks/usePinnedTask.ts
 import { useState, useEffect, useCallback } from 'react'
-import type { Task, PinAdvanceBehavior } from '../types'
+import type { Task, PinAdvanceBehavior, BgMessage } from '../types'
 import { hasTaskChildren, taskPinLabel, nextPinCandidate } from '../lib/taskTree'
 
 interface StoredData {
-  pinnedTaskId?: string
+  pinnedTaskId?: string | null
   tasks?: Task[]
   pinAdvanceBehavior?: PinAdvanceBehavior
+}
+
+// The background worker owns `pinnedTaskId`, including unpinning or
+// auto-advancing when the pinned task is completed or deleted.
+function sendPin(taskId: string | null) {
+  void chrome.runtime.sendMessage({ type: 'SET_PIN', taskId } satisfies BgMessage)
 }
 
 export function usePinnedTask() {
@@ -15,57 +21,22 @@ export function usePinnedTask() {
   const [advanceBehavior, setAdvanceBehaviorRaw] = useState<PinAdvanceBehavior>('ask')
 
   useEffect(() => {
-    chrome.storage.local.get(['pinnedTaskId', 'tasks', 'pinAdvanceBehavior'], (d: StoredData) => {
-      if (d.pinnedTaskId) setPinnedTaskIdRaw(d.pinnedTaskId)
-      if (d.tasks) setTasks(d.tasks)
-      if (d.pinAdvanceBehavior) setAdvanceBehaviorRaw(d.pinAdvanceBehavior)
-    })
-
-    // Listen for task updates from other panels
-    const handler = () => {
+    const load = () => {
       chrome.storage.local.get(['pinnedTaskId', 'tasks', 'pinAdvanceBehavior'], (d: StoredData) => {
+        setPinnedTaskIdRaw(d.pinnedTaskId ?? null)
         if (d.tasks) setTasks(d.tasks)
         if (d.pinAdvanceBehavior) setAdvanceBehaviorRaw(d.pinAdvanceBehavior)
-
-        setPinnedTaskIdRaw(d.pinnedTaskId ?? null)
-        if (!d.pinnedTaskId) return
-        const task = d.tasks?.find((t) => t.id === d.pinnedTaskId)
-
-        if (task && !task.checked) return // still pinned and unfinished — nothing to do
-
-        if (!task) {
-          // Pinned task was deleted — just unpin, regardless of advance setting.
-          setPinnedTaskIdRaw(null)
-          chrome.storage.local.remove('pinnedTaskId')
-          return
-        }
-
-        // Pinned task was completed.
-        const nextId =
-          d.pinAdvanceBehavior === 'auto-advance' && d.tasks
-            ? nextPinCandidate(d.tasks, task.id)
-            : null
-
-        setPinnedTaskIdRaw(nextId)
-        if (nextId) {
-          chrome.storage.local.set({ pinnedTaskId: nextId })
-        } else {
-          chrome.storage.local.remove('pinnedTaskId')
-        }
       })
     }
-
-    chrome.storage.onChanged.addListener(handler)
-    return () => chrome.storage.onChanged.removeListener(handler)
+    load()
+    // Keep other open panels (e.g. the detached window) in sync.
+    chrome.storage.onChanged.addListener(load)
+    return () => chrome.storage.onChanged.removeListener(load)
   }, [])
 
   const setPinnedTaskId = useCallback((id: string | null) => {
     setPinnedTaskIdRaw(id)
-    if (id) {
-      chrome.storage.local.set({ pinnedTaskId: id })
-    } else {
-      chrome.storage.local.remove('pinnedTaskId')
-    }
+    sendPin(id)
   }, [])
 
   const setAdvanceBehavior = useCallback((behavior: PinAdvanceBehavior) => {
@@ -76,14 +47,8 @@ export function usePinnedTask() {
   // Skip to the next task without marking the current one complete.
   const advanceToNextTask = useCallback(() => {
     if (!pinnedTaskId) return
-    const nextId = nextPinCandidate(tasks, pinnedTaskId)
-    setPinnedTaskIdRaw(nextId)
-    if (nextId) {
-      chrome.storage.local.set({ pinnedTaskId: nextId })
-    } else {
-      chrome.storage.local.remove('pinnedTaskId')
-    }
-  }, [pinnedTaskId, tasks])
+    setPinnedTaskId(nextPinCandidate(tasks, pinnedTaskId))
+  }, [pinnedTaskId, tasks, setPinnedTaskId])
 
   const pinnedTask = pinnedTaskId ? (tasks.find((t) => t.id === pinnedTaskId) ?? null) : null
   const pinnedTaskLabel = pinnedTaskId ? taskPinLabel(tasks, pinnedTaskId) : null

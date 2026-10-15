@@ -84,7 +84,8 @@ beforeEach(() => {
       }),
     },
     declarativeNetRequest: {
-      MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES: 5000,
+      MAX_NUMBER_OF_DYNAMIC_RULES: 5000,
+      MAX_NUMBER_OF_SESSION_RULES: 5000,
       MAX_NUMBER_OF_REGEX_RULES: 1000,
       getDynamicRules: vi.fn(async () => structuredClone(dynamic)),
       getSessionRules: vi.fn(async () => structuredClone(session)),

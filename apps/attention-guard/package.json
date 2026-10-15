@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@browserbits/blocker-core": "workspace:*",
+    "@browserbits/blocker-dnr": "workspace:*",
     "@browserbits/ui": "workspace:*",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"

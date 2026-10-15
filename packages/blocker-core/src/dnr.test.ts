@@ -237,6 +237,10 @@ describe('DNR compilation', () => {
     expect(() =>
       compileToDnr(hard, context, [], { hardRedirectUrl: 'javascript:alert(1)' }),
     ).toThrow('hardRedirectUrl')
+    const firefox = 'moz-extension://0c9a8b7e-1f2d-4c3b-9a8e-7d6c5b4a3f21/blocked.html'
+    expect(compileToDnr(hard, context, [], { hardRedirectUrl: firefox }).dynamic[0].action).toEqual(
+      { type: 'redirect', redirect: { url: firefox } },
+    )
     const off = parsePolicy([list({ mode: 'soft', enforceWhen: { never: true } })], {})
     expect(compileToDnr(off, context, [], {}).dynamic).toEqual([])
   })
@@ -246,5 +250,12 @@ describe('DNR compilation', () => {
     const rule: DnrRuleTemplate = compileToDnr(p, context, [], targets).dynamic[0]
     expect(rule.action).toEqual({ type: 'allow' })
     expect(rule.condition.resourceTypes).toEqual(['main_frame'])
+  })
+
+  it('matches the whole URL so a regex substitution can carry it', () => {
+    const p = parsePolicy([list({ patterns: ['example.com/news'] })], {})
+    const rule = compileToDnr(p, context, [], targets).dynamic[0]
+    const url = 'https://sub.example.com:8443/news/a%2Fb?q=a%26b#frag'
+    expect(new RegExp(rule.condition.regexFilter).exec(url)?.[0]).toBe(url)
   })
 })

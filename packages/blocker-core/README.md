@@ -137,8 +137,8 @@ paths. All policy candidates have explicit priorities. A tab grant occupies the
 priority immediately above its own soft candidate and below the next candidate,
 so Chrome's native allow precedence cannot accidentally override a hard winner.
 
-Options accept `hardRedirectUrl` and `softRedirectUrl`: absolute HTTP(S) or
-`chrome-extension:` URLs. Without a hard destination, hard rules use `block`.
+Options accept `hardRedirectUrl` and `softRedirectUrl`: absolute HTTP(S),
+`chrome-extension:`, or `moz-extension:` URLs. Without a hard destination, hard rules use `block`.
 An enforced soft pattern requires its destination; compilation throws otherwise.
 The adapter owns destination pages, original-navigation handoff, permissions,
 web-accessible resources, rule quotas, regex support checks, and redirect-loop
