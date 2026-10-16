@@ -263,6 +263,17 @@ pnpm test           # run all tests (Vitest)
 - **Avoid destructive Git operations when unrelated changes exist** in the working tree. Inspect before acting.
 - **Modify only files relevant to your task** unless broader changes are clearly required.
 
+### Releases
+
+Each app is released and tagged on its own, as `<app>-v<version>` (for example
+`focus-flow-v1.0.0`), so a change releases only the apps whose versions were
+bumped. CI creates the tag: for Focus Flow, a push to `main` releases a manifest
+version that has a matching `CHANGELOG.md` heading and no tag yet (see
+`apps/focus-flow/RELEASING.md`). Docs and unshipped package changes need no
+bump. Never bump an app's version, add a versioned changelog heading, or create
+a release tag unless explicitly asked. Release automation exists only for apps
+that are actually released.
+
 ### Commit messages (when commits are requested)
 
 Use concise imperative messages:

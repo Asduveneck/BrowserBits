@@ -10,6 +10,7 @@ import { BLOCKING_ALARM, BLOCKING_RECHECK } from './blocking'
 import { PUSH_MESSAGE_TYPES, handleMessage } from './messages'
 import { PARKING_COMMAND, openParkingCapture } from './parking'
 import { blocker, worker } from './state'
+import { migrateStorage } from './storage-version'
 import {
   TIMER_ALARM,
   advanceTimer,
@@ -22,6 +23,7 @@ import {
 import { forgetDetachedWindow } from './window'
 
 const ready = (async () => {
+  await migrateStorage()
   await loadTimer(Date.now())
   await loadHealthyBreakSettings()
   await loadActivity()

@@ -5,7 +5,7 @@ A minimal browser extension for deep work, for Chrome 116+ and Firefox 153+. Com
 ## Install
 
 - **Firefox:** [Focus Flow on addons.mozilla.org](TODO-AMO-LINK)
-- **Chrome:** not yet published. Build from source and load it unpacked (see [Dev setup](#dev-setup)).
+- **Chrome:** [Focus Flow on the Chrome Web Store](TODO-CWS-LINK)
 
 ## Features
 
@@ -283,7 +283,8 @@ The suggested parking shortcut (Ctrl/⌘+Shift+Y) may conflict with Firefox's
 Downloads shortcut. If it is not assigned, set one under **about:addons → ⚙ →
 Manage Extension Shortcuts**, which **Configure keyboard shortcut** opens.
 
-Release steps for addons.mozilla.org are in [RELEASING.md](RELEASING.md).
+Release steps for the Chrome Web Store and addons.mozilla.org are in
+[RELEASING.md](RELEASING.md).
 
 ## Privacy
 

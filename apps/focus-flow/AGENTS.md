@@ -16,6 +16,12 @@ last-confirmed tick. Open delegations intentionally survive restarts. Calculatio
 and Markdown export helpers live in `src/lib/activity.ts` and must remain
 browser-independent. Do not include delegated elapsed time in personal totals.
 
+`schemaVersion` in local storage records the stored data's shape, independently
+of the manifest version. Only the worker writes it, in `migrateStorage()`
+(`src/background/storage-version.ts`), which runs before any loader. When a
+change alters a stored shape, bump `STORAGE_VERSION` and migrate there. Never
+lower a version written by a newer build. Keep the loaders' shape checks.
+
 ## Website blocking
 
 Keep Chrome enforcement in `src/background/blocking.ts`; keep

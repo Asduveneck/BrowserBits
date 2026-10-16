@@ -248,6 +248,16 @@ generate everything automatically.
 
 ---
 
+## Support and contributions
+
+BrowserBits is a personal project maintained in spare time. Bug reports and
+questions are welcome as GitHub issues, but there is no guaranteed response
+time. Contributions are not being accepted yet, so please do not open pull
+requests. Report security issues privately as described in
+[SECURITY.md](SECURITY.md).
+
+---
+
 ## License
 
 [MIT](LICENSE)

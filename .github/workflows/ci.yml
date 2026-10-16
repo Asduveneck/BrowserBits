@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # Its automatic cache needs pnpm, which corepack only provides later.
+          package-manager-cache: false
+      # Corepack installs the pnpm version pinned in packageManager.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm --filter focus-flow build
+
+  # A Focus Flow release is due when main has a manifest version with a matching
+  # CHANGELOG.md heading and no focus-flow-v<version> tag yet. Creating the
+  # release creates the tag.
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-focus-flow
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check whether a release is due
+        id: due
+        run: |
+          version=$(jq -r .version apps/focus-flow/public/manifest.json)
+          tag="focus-flow-v$version"
+          heading="^## ${version//./[.]}( |$)"
+          {
+            echo "tag=$tag"
+            echo "heading=$heading"
+          } >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag already exists."
+          elif ! grep -qE "$heading" apps/focus-flow/CHANGELOG.md; then
+            echo "CHANGELOG.md has no $version section yet."
+          else
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.due.outputs.due
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # Its automatic cache needs pnpm, which corepack only provides later.
+          package-manager-cache: false
+      - if: steps.due.outputs.due
+        run: corepack enable && pnpm install --frozen-lockfile
+      - if: steps.due.outputs.due
+        run: pnpm --filter focus-flow build
+      - name: Package both browsers and the source
+        if: steps.due.outputs.due
+        env:
+          TAG: ${{ steps.due.outputs.tag }}
+          HEADING: ${{ steps.due.outputs.heading }}
+        run: |
+          (cd apps/focus-flow/dist && zip -r "$GITHUB_WORKSPACE/$TAG-chrome.zip" .)
+          (cd apps/focus-flow/dist-firefox && zip -r "$GITHUB_WORKSPACE/$TAG-firefox.zip" .)
+          git archive --format=zip -o "$TAG-source.zip" HEAD
+          # Release notes: the version's CHANGELOG.md section, without its heading.
+          awk -v heading="$HEADING" '/^## / { inside = $0 ~ heading; next } inside' \
+            apps/focus-flow/CHANGELOG.md > notes.md
+      - name: Create the tag and GitHub Release
+        if: steps.due.outputs.due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.due.outputs.tag }}
+        run: |
+          gh release create "$TAG" "$TAG-chrome.zip" "$TAG-firefox.zip" "$TAG-source.zip" \
+            --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
