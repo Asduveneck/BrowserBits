@@ -9,6 +9,7 @@ export default defineManifest({
     default_popup: 'src/popup/index.html',
     default_title: 'BrowserBits Toolbox',
   },
+  side_panel: { default_path: 'src/sidepanel/index.html' },
   // action.openPopup is available to ordinary extensions from Chrome 127.
   minimum_chrome_version: '127',
   background: {
@@ -23,5 +24,7 @@ export default defineManifest({
   },
   // activeTab — chrome.tabs.query reads title and URL after the toolbar action.
   // Clipboard writes run from a button gesture and need no clipboard permission.
-  permissions: ['activeTab'],
+  // storage — chrome.storage.local persists the appearance preference.
+  // sidePanel — chrome.sidePanel.open opens the persistent utility panel.
+  permissions: ['activeTab', 'storage', 'sidePanel'],
 })

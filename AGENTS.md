@@ -320,3 +320,8 @@ When you introduce or change an architectural convention:
 Read the nearest nested `AGENTS.md` before changing an app that has one. Focus
 Flow's persistence, blocking, session-counting, manifest, and exception invariants
 live in `apps/focus-flow/AGENTS.md` and apply to all work under that directory.
+
+Toolbox’s popup is a lightweight quick-action launcher; detailed controls and
+previews belong in its side-panel workspace. Read
+`apps/toolbox/docs/UI-DESIGN.md` for the current surface contract. Its future
+proposals are not requirements to scaffold unused infrastructure.
