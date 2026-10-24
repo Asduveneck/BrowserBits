@@ -62,7 +62,7 @@ To try the build in Firefox:
 3. After a rebuild, click **Reload** on the add-on card
 
 Temporary add-ons are removed when Firefox restarts. Grant site access for website
-blocking from **Settings → Website blocking → Save**, or from the add-on's
+blocking by enabling it or saving a list in **Settings → Website blocking**, or from the add-on's
 **Permissions** tab in `about:addons`.
 
 ## How to use
@@ -165,8 +165,14 @@ without requesting broad tab access; Firefox added both in version 153.
 Open **Settings → Website blocking** to configure independent soft and hard lists.
 Enter one bare hostname (including subdomains) or hostname/path prefix per line;
 for example, `example.com` or `example.org/news`. Do not enter schemes, wildcards,
-ports, query strings, or IP addresses. Save applies edits immediately. Blocking
-starts disabled with empty lists on existing installations.
+ports, query strings, or IP addresses. Press Enter to add or finish editing an
+entry. Each list shows an unsaved-changes notice and **Save changes** button when
+edited; saving applies only that list's sites, exceptions, and access rules,
+preserving pending edits in the other list. **Changes saved** confirms success.
+The main enable/disable checkbox saves immediately. Soft bypass duration saves
+when you leave the field, provided it is a whole number from 1–60. Invalid values
+and save failures appear beside the relevant setting. Blocking starts disabled
+with empty lists on existing installations.
 
 Each list has its own **Exceptions** field. Enter full hostnames and optional
 paths, one per line. For example, block `reddit.com` and add
@@ -234,7 +240,7 @@ Vite build. Permission rationale is documented here because JSON has no comments
 - `declarativeNetRequestWithHostAccess`: installs and updates navigation redirects
   and tab-scoped temporary allow rules.
 - Optional `http://*/*` and `https://*/*`: permit users to choose arbitrary sites,
-  but Save requests access only to configured domains, their subdomains, and
+  but enabling blocking or saving a list requests access only to configured domains, their subdomains, and
   their trailing-DNS-dot equivalents. Requests use separate HTTP and HTTPS
   patterns to match the manifest declarations. Denial leaves previous settings intact.
   Previously granted site access can be revoked in Chrome’s extension settings,

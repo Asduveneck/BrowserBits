@@ -1459,6 +1459,23 @@ body {
   padding: 0 6px;
   font-weight: 700;
 }
+.blocking-save {
+  background: color-mix(in srgb, var(--accent-green) 15%, var(--surface));
+  border-color: var(--positive-text);
+  color: var(--positive-text);
+  font-weight: 600;
+}
+.blocking-save:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-green) 25%, var(--surface));
+}
+.blocking-save:focus-visible {
+  outline: 2px solid var(--positive-text);
+  outline-offset: 2px;
+}
+.blocking-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .blocking-settings .setting-input,
 .blocking-settings .sel {
   width: 100%;
@@ -1477,4 +1494,20 @@ body {
 .blocking-error {
   color: var(--danger-text);
   overflow-wrap: anywhere;
+}
+
+.blocking-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.blocking-info {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  cursor: help;
+  border-radius: 3px;
+}
+.blocking-info:focus-visible {
+  outline: 2px solid var(--positive-text);
+  outline-offset: 2px;
 }
