@@ -344,8 +344,10 @@ element, click to choose it, Escape to cancel, and suppress the intercepted
 navigation. Snapshot its descendant links immediately, then remove overlay and
 listeners on completion, cancellation, or failure. If the chosen element is
 itself an anchor, include it. Show a distinct scope label in the workspace.
-A geometric drag-to-select rectangle is a separate future mode, not implied by
-DOM-region extraction. Do not add that interaction in the initial implementation.
+A geometric drag-to-select rectangle is a separate mode, not implied by
+DOM-region extraction. Its independently scoped MVP is specified in
+[DRAG-LINKS-MVP.md](DRAG-LINKS-MVP.md); it is not part of the initial
+page/text/DOM-region extraction phase described here.
 
 1. Capture the initiating tab ID, window ID, URL, and requested scope. For a
    context-menu selection, also capture `frameId`. Invoke `sidePanel.open()` in
