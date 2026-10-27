@@ -1,7 +1,7 @@
 // src/hooks/useTasks.ts
 import { useState, useEffect, useCallback } from 'react'
 import type { Task } from '../types'
-import { subtreeEnd, toggleTaskChecked } from '../lib/taskTree'
+import { reorderTaskSubtree, subtreeEnd, toggleTaskChecked } from '../lib/taskTree'
 
 const hasExtStorage = typeof chrome !== 'undefined' && !!chrome.storage?.local
 
@@ -119,27 +119,10 @@ export function useTasks() {
     })
   }, [])
 
-  const moveTask = useCallback((id: string, direction: 'up' | 'down') => {
-    setTasksRaw((prev) => {
-      const idx = prev.findIndex((t) => t.id === id)
-      if (idx === -1) return prev
-      const next = [...prev]
-      const swapIdx = direction === 'up' ? idx - 1 : idx + 1
-      if (swapIdx < 0 || swapIdx >= next.length) return prev
-      ;[next[idx], next[swapIdx]] = [next[swapIdx], next[idx]]
-      storageSet(next)
-      return next
-    })
-  }, [])
-
   const reorderTask = useCallback((id: string, toIndex: number) => {
     setTasksRaw((prev) => {
-      const fromIndex = prev.findIndex((t) => t.id === id)
-      if (fromIndex === -1 || fromIndex === toIndex) return prev
-      const next = [...prev]
-      const [item] = next.splice(fromIndex, 1)
-      next.splice(toIndex, 0, item)
-      storageSet(next)
+      const next = reorderTaskSubtree(prev, id, toIndex)
+      if (next !== prev) storageSet(next)
       return next
     })
   }, [])
@@ -185,7 +168,6 @@ export function useTasks() {
     toggleTask,
     indentTask,
     outdentTask,
-    moveTask,
     reorderTask,
     importMarkdown,
     uncheckAll,

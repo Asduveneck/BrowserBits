@@ -1,6 +1,7 @@
 // src/hooks/useTaskDragReorder.ts
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Task } from '../types'
+import { siblingIndices } from '../lib/taskTree'
 
 interface DragState {
   id: string
@@ -18,6 +19,15 @@ export function useTaskDragReorder(
   const dragState = useRef<DragState | null>(null)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
+
+  useEffect(() => () => dragState.current?.ghost?.remove(), [])
+
+  function onDragPointerCancel() {
+    dragState.current?.ghost?.remove()
+    dragState.current = null
+    setDraggingId(null)
+    setDropIndex(null)
+  }
 
   function getItemEls(): HTMLElement[] {
     if (!listRef.current) return []
@@ -59,15 +69,15 @@ export function useTaskDragReorder(
     // Find drop target
     const items = getItemEls()
     let newIndex = ds.currentIndex
-    for (let i = 0; i < items.length; i++) {
+    for (const i of siblingIndices(tasks, ds.id)) {
       const r = items[i].getBoundingClientRect()
       if (e.clientY < r.top + r.height / 2) {
         newIndex = i
         break
       }
-      newIndex = i + 1
+      newIndex = i
     }
-    setDropIndex(Math.min(newIndex, tasks.length - 1))
+    setDropIndex(newIndex)
   }
 
   function onDragPointerUp() {
@@ -92,5 +102,6 @@ export function useTaskDragReorder(
     onDragHandlePointerDown,
     onDragPointerMove,
     onDragPointerUp,
+    onDragPointerCancel,
   }
 }

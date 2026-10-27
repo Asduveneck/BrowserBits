@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  reorderTaskSubtree,
+  siblingIndices,
   parentIndex,
   subtreeEnd,
   nextSiblingIndex,
@@ -205,5 +207,29 @@ describe('nextPinCandidate', () => {
 
   it('returns null for an unknown id', () => {
     expect(nextPinCandidate(TREE, 'nope')).toBeNull()
+  })
+})
+
+describe('subtree reordering', () => {
+  const tasks = [t('a', 0), t('a1', 1), t('a2', 1), t('b', 0), t('b1', 1), t('c', 0)]
+  it('moves descendants with their parent in both directions without changing data', () => {
+    const moved = reorderTaskSubtree(tasks, 'a', 3)
+    expect(moved.map((task) => task.id)).toEqual(['b', 'b1', 'a', 'a1', 'a2', 'c'])
+    expect(reorderTaskSubtree(moved, 'a', 0)).toEqual(tasks)
+    expect(moved.find((task) => task.id === 'a1')).toBe(tasks[1])
+  })
+  it('limits nested movement to siblings with the same parent', () => {
+    expect(siblingIndices(tasks, 'a1')).toEqual([1, 2])
+    expect(reorderTaskSubtree(tasks, 'a1', 4)).toBe(tasks)
+    expect(reorderTaskSubtree(tasks, 'a', -1)).toBe(tasks)
+    expect(reorderTaskSubtree(tasks, 'missing', 0)).toBe(tasks)
+    expect(reorderTaskSubtree(tasks, 'a1', 2).map((task) => task.id)).toEqual([
+      'a',
+      'a2',
+      'a1',
+      'b',
+      'b1',
+      'c',
+    ])
   })
 })

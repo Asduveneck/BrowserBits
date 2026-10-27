@@ -5,7 +5,7 @@ import { useTaskDragReorder } from '../hooks/useTaskDragReorder'
 import { DelegationActions } from '../components/DelegationActions'
 import { useActivity } from '../hooks/useActivity'
 import type { Task, TimerState } from '../types'
-import { taskProgress } from '../lib/taskTree'
+import { siblingIndices, subtreeEnd, taskProgress } from '../lib/taskTree'
 import { ListTextInput } from '../components/ListTextInput'
 
 interface Props {
@@ -32,6 +32,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     clearAll,
   } = hook
 
+  const [movement, setMovement] = useState('')
   const [focusId, setFocusId] = useState<string | null>(null)
   const [showImport, setShowImport] = useState(false)
   const [importText, setImportText] = useState('')
@@ -44,6 +45,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     onDragHandlePointerDown,
     onDragPointerMove,
     onDragPointerUp,
+    onDragPointerCancel,
   } = useTaskDragReorder(tasks, reorderTask)
 
   // Focus when focusId changes
@@ -180,11 +182,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         ref={listRef}
         onPointerMove={draggingId ? onDragPointerMove : undefined}
         onPointerUp={draggingId ? onDragPointerUp : undefined}
+        onPointerCancel={draggingId ? onDragPointerCancel : undefined}
       >
         {tasks.map((task, idx) => {
           const isPinned = task.id === pinnedTaskId
           const isDragging = task.id === draggingId
-          const isDropTarget = draggingId && dropIndex === idx && task.id !== draggingId
+          const from = tasks.findIndex((t) => t.id === draggingId)
+          const marker =
+            dropIndex !== null && dropIndex > from ? subtreeEnd(tasks, dropIndex) : dropIndex
+          const isDropTarget = draggingId && marker === idx && dropIndex !== from
 
           return (
             <Fragment key={task.id}>
@@ -205,13 +211,37 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                 ))}
 
                 {/* Drag handle */}
-                <span
+                <button
                   className="drag-handle"
-                  data-tooltip="Drag to reorder"
+                  aria-label={`Reorder ${task.text || 'Untitled task'}`}
+                  aria-describedby="reorder-instructions"
+                  data-tooltip="Reorder task and subtasks"
                   onPointerDown={(e) => onDragHandlePointerDown(e, task.id)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                    e.preventDefault()
+                    const siblings = siblingIndices(tasks, task.id)
+                    const position = siblings.indexOf(idx)
+                    const next = position + (e.key === 'ArrowUp' ? -1 : 1)
+                    if (next < 0 || next >= siblings.length) {
+                      setMovement(
+                        `${task.text || 'Untitled task'} is already ${next < 0 ? 'first' : 'last'} among siblings.`,
+                      )
+                      return
+                    }
+                    reorderTask(task.id, siblings[next])
+                    setMovement(
+                      `${task.text || 'Untitled task'} moved to position ${next + 1} of ${siblings.length} among siblings, with its subtasks.`,
+                    )
+                    const handle = e.currentTarget
+                    requestAnimationFrame(() => {
+                      handle.focus()
+                      handle.scrollIntoView({ block: 'nearest' })
+                    })
+                  }}
                 >
                   ⠿
-                </span>
+                </button>
 
                 <button
                   className="task-check"
@@ -248,12 +278,23 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
             </Fragment>
           )
         })}
+        {draggingId &&
+          dropIndex !== null &&
+          dropIndex > tasks.findIndex((t) => t.id === draggingId) &&
+          subtreeEnd(tasks, dropIndex) === tasks.length && <div className="drop-line" />}
       </div>
 
+      <p id="reorder-instructions" className="sr-only">
+        On a reorder handle, use Up and Down arrows to move the task and its subtasks among
+        siblings.
+      </p>
+      <span role="status" className="sr-only">
+        {movement}
+      </span>
       <div className="task-hints">
         <span>Enter = new</span>
         <span>Tab = indent</span>
-        <span>⠿ drag to reorder</span>
+        <span>⠿ drag or focus + ↑/↓ to reorder</span>
         <span>◎ pin to timer</span>
       </div>
     </div>
