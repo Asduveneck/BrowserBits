@@ -20,6 +20,7 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [editingId, setEditingId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState('')
+  const [clearing, setClearing] = useState(false)
   const rows = timeline(sessions, delegations, tasks, now)
   const totals = taskTotals(rows, tasks)
   useEffect(() => {
@@ -30,7 +31,7 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
   async function copy(summary: boolean) {
     try {
       await navigator.clipboard.writeText(summary ? copyTaskSummary(totals) : copyTimeline(rows))
-      setFeedback('Copied')
+      setFeedback(summary ? 'Copied task summary' : 'Copied timeline')
     } catch {
       setFeedback('Copy failed. Please try again.')
     }
@@ -51,31 +52,48 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
           By task
         </button>
       </div>
-      <div className="activity-copy">
-        <div className="activity-menus">
-          <details>
-            <summary>Copy</summary>
-            <button className="text-action" onClick={() => copy(false)}>
-              Copy timeline
-            </button>
-            <button className="text-action" onClick={() => copy(true)}>
-              Copy task summary
-            </button>
-          </details>
-          {sessions.length + delegations.length > 0 && (
-            <button
-              className="activity-clear"
-              data-tooltip="Clear all completed activity"
-              aria-label="Clear all completed activity"
-              onClick={() => {
-                if (confirm('Clear all completed activity?')) clearHistory()
-              }}
-            >
-              🗑
-            </button>
-          )}
+      <div className="activity-copy" role="group" aria-label="Activity actions">
+        <div className="activity-copy-actions">
+          <button className="text-action" onClick={() => copy(false)}>
+            Copy timeline
+          </button>
+          <button className="text-action" onClick={() => copy(true)}>
+            Copy task summary
+          </button>
         </div>
-        <span role="status">{feedback}</span>
+        <button
+          className="activity-clear"
+          data-tooltip="Clear all activity"
+          aria-label="Clear all activity"
+          aria-describedby="activity-clear-scope"
+          disabled={clearing || sessions.length + delegations.length === 0}
+          onClick={async () => {
+            if (
+              !confirm(
+                'Clear all recorded activity? This removes completed Work, Review, and Delegated records from Timeline and By task. Tasks and ongoing activity are kept. Ongoing activity may appear here when it ends. This cannot be undone.',
+              )
+            )
+              return
+            setClearing(true)
+            try {
+              await clearHistory()
+              setEditingId(null)
+              setFeedback('Recorded activity cleared. Ongoing activity is kept.')
+            } catch {
+              setFeedback('Could not clear activity. Please try again.')
+            } finally {
+              setClearing(false)
+            }
+          }}
+        >
+          🗑
+        </button>
+      </div>
+      <p id="activity-clear-scope" className="activity-meta">
+        Clear all removes recorded activity in both views. Tasks and ongoing activity are kept.
+      </p>
+      <div className="activity-feedback" role="status">
+        {feedback}
       </div>
       <p className="activity-meta">
         Personal: {formatDuration(personalTotal(rows))} · Delegated elapsed shown separately

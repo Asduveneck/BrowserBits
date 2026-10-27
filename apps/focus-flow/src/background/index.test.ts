@@ -394,3 +394,44 @@ it('preserves subtree history and reconciles review when a task subtree is delet
   expect(data.pinnedTaskId).toBeNull()
   expect(data.timerState).toMatchObject({ running: true })
 })
+
+it('clears all closed activity while preserving ongoing intervals, tasks, and progress', async () => {
+  await send({ type: 'START' })
+  vi.setSystemTime(130000)
+  await send({ type: 'PAUSE' })
+  await send({ type: 'DELEGATE', taskId: 'B', assignee: 'AI' })
+  vi.setSystemTime(160000)
+  await send({ type: 'END_DELEGATION', taskId: 'B' })
+  await send({ type: 'DELEGATE', taskId: 'C', assignee: 'AI' })
+  await send({ type: 'START_REVIEW', taskId: 'C' })
+  await send({ type: 'START' })
+  expect(sessions().length).toBeGreaterThan(0)
+  expect(delegations()).toHaveLength(1)
+  vi.setSystemTime(190000)
+  await send({ type: 'GET_STATE' })
+  const preserved = structuredClone({
+    tasks: data.tasks,
+    active: data.activeWorkSegment,
+    review: data.reviewState,
+    pin: data.pinnedTaskId,
+    timer: data.timerState,
+    progress: data.blockingProgress,
+  })
+  await send({ type: 'CLEAR_ACTIVITY_HISTORY' })
+  expect(sessions()).toEqual([])
+  expect(delegations()).toEqual([])
+  expect({
+    tasks: data.tasks,
+    active: data.activeWorkSegment,
+    review: data.reviewState,
+    pin: data.pinnedTaskId,
+    timer: data.timerState,
+    progress: data.blockingProgress,
+  }).toEqual(preserved)
+  await send({ type: 'PAUSE' })
+  await send({ type: 'END_DELEGATION', taskId: 'C' })
+  expect(sessions()).toMatchObject([
+    { taskId: 'C', kind: 'review', startedAt: 160000, endedAt: 190000 },
+  ])
+  expect(delegations()).toMatchObject([{ taskId: 'C', startedAt: 160000, endedAt: 190000 }])
+})

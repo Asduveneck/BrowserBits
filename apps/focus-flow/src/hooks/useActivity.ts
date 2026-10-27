@@ -25,8 +25,11 @@ export function useActivity() {
     }
   }, [])
 
-  const clearHistory = useCallback(() => {
-    send({ type: 'CLEAR_ACTIVITY_HISTORY' })
+  const clearHistory = useCallback(async () => {
+    const result = await send({ type: 'CLEAR_ACTIVITY_HISTORY' })
+    if (result && typeof result === 'object' && 'ok' in result && result.ok === false) {
+      throw new Error('Could not clear activity')
+    }
   }, [])
 
   const deleteDelegation = useCallback((id: string) => {
