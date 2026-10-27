@@ -1511,3 +1511,9 @@ body {
   outline: 2px solid var(--positive-text);
   outline-offset: 2px;
 }
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -382,3 +382,20 @@ Manage Extension Shortcuts**, which **Configure keyboard shortcut** opens.
 
 Release steps for the Chrome Web Store and addons.mozilla.org are in
 [RELEASING.md](RELEASING.md).
+
+### Backup and restore
+
+In Settings → Backup and restore, download a complete JSON backup of tasks,
+parking items, personal and delegated activity, pins, timer preferences, blocking
+settings and daily progress, healthy breaks, and appearance preferences. An open
+personal activity interval is saved through the time of export. The timer can
+continue after downloading; restoring always pauses it. Open delegations retain
+their original start times.
+
+Choose a backup to validate it and preview its date and record counts, then use
+**Replace data and restore** to replace current data. Download a backup of current
+data first if you want to keep it. Invalid and incompatible backups are rejected
+before any data is replaced. Backups contain personal data; store them privately.
+Site access permissions and browser keyboard shortcuts are browser-managed and
+cannot be transferred; grant site access again in Website blocking if needed.
+Temporary site bypass grants and live timer anchors are never restored.

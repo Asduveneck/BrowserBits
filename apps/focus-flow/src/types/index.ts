@@ -87,6 +87,8 @@ export type ParkingAction =
   | { type: 'PARKING_PROMOTE'; id: string }
 
 export type BgMessage =
+  | { type: 'EXPORT_BACKUP' }
+  | { type: 'RESTORE_BACKUP'; backup: unknown }
   | BlockingMessage
   | ParkingAction
   | { type: 'SET_TASKS'; tasks: Task[] }

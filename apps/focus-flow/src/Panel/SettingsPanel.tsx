@@ -1,3 +1,4 @@
+import { BackupSettings } from '../components/BackupSettings'
 import { BlockingSettingsEditor } from '../components/BlockingSettings'
 import { CollapsibleSection } from '@browserbits/ui'
 import { useTimer } from '../hooks/useTimer'
@@ -178,6 +179,9 @@ export default function SettingsPanel({
             onClick={() => setMinimizeInFocus(!minimizeInFocus)}
           />
         </SettingRow>
+      </CollapsibleSection>
+      <CollapsibleSection title="Backup and restore">
+        <BackupSettings />
       </CollapsibleSection>
     </div>
   )

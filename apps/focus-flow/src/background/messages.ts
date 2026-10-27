@@ -1,3 +1,4 @@
+import { exportBackup, restoreBackup } from './backup'
 // Routes runtime messages from Focus Flow pages to the worker modules.
 // Always called through the background event queue.
 import type { BgMessage } from '../types'
@@ -52,6 +53,14 @@ export async function handleMessage(
   if (isBlockingMessage(msg)) return handleBlockingMessage(msg, sender)
 
   switch (msg.type) {
+    case 'EXPORT_BACKUP':
+    case 'RESTORE_BACKUP':
+      if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('')))
+        throw new Error('Backup controls require a Focus Flow page')
+      return msg.type === 'EXPORT_BACKUP'
+        ? { ok: true, backup: await exportBackup() }
+        : restoreBackup(msg.backup)
+
     case 'PARKING_ADD':
     case 'PARKING_EDIT':
     case 'PARKING_DELETE':
