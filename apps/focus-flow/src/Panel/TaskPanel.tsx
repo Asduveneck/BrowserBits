@@ -90,9 +90,9 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         const newId = addTask('', task.depth, task.id)
         setFocusId(newId)
       }
-      if (e.key === 'Tab') {
+      if (e.altKey && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         e.preventDefault()
-        if (e.shiftKey) outdentTask(task.id)
+        if (e.key === 'ArrowLeft') outdentTask(task.id)
         else indentTask(task.id)
         setFocusId(task.id)
       }
@@ -283,6 +283,8 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                   }}
                   value={task.text}
                   placeholder="Task…"
+                  aria-label="Task name"
+                  aria-describedby="task-input-instructions"
                   onChange={(e) => updateTask(task.id, { text: e.target.value })}
                   onKeyDown={(e) => handleKeyDown(e, task)}
                   onFocus={() => setFocusId(task.id)}
@@ -318,6 +320,10 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
           subtreeEnd(tasks, dropIndex) === tasks.length && <div className="drop-line" />}
       </div>
 
+      <p id="task-input-instructions" className="sr-only">
+        Enter adds a task. Alt+Shift+Right indents; Alt+Shift+Left outdents. Tab and Shift+Tab
+        navigate controls.
+      </p>
       <p id="reorder-instructions" className="sr-only">
         On a reorder handle, use Up and Down arrows to move the task and its subtasks among
         siblings.
@@ -327,7 +333,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
       </span>
       <div className="task-hints">
         <span>Enter = new</span>
-        <span>Tab = indent</span>
+        <span>Alt+Shift+←/→ = outdent/indent</span>
         <span>⠿ drag or focus + ↑/↓ to reorder</span>
         <span>◎ pin to timer</span>
       </div>

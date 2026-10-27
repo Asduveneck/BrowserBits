@@ -118,7 +118,7 @@ background page and does not request `offscreen`.
 ### Tasks
 
 - Type a task and press **Enter** to add the next one
-- Press **Tab** to indent (make a subtask), **Shift+Tab** to outdent
+- Press **Alt+Shift+Right** to indent (make a subtask), **Alt+Shift+Left** to outdent (**Option+Shift** on Mac). **Tab/Shift+Tab** navigate controls, including the reorder handle.
 - Drag the **⠿** handle, or focus it and press **Up/Down**, to reorder a task and its subtasks among siblings. Use indent/outdent to change nesting.
 - Use the task trash button to delete a task and its subtasks after confirmation. Recorded activity is kept; ongoing activity for deleted tasks is saved and ended. Backspace on an empty row also removes it (with confirmation if it has subtasks).
 - Click **◎** on a task to pin it to the timer tab banner
