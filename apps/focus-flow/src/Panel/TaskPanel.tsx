@@ -58,6 +58,29 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     }
   }, [focusId])
 
+  const requestDeleteTask = useCallback(
+    (task: Task, emptyShortcut = false) => {
+      const index = tasks.findIndex((t) => t.id === task.id)
+      if (index === -1) return
+      const end = subtreeEnd(tasks, index)
+      const children = end - index - 1
+      if (
+        (!emptyShortcut || children > 0) &&
+        !confirm(
+          `Delete “${task.text || 'Untitled task'}”${children ? ` and ${children} subtask${children === 1 ? '' : 's'}` : ''}? Recorded activity is kept. Ongoing activity for deleted tasks will be saved and ended.`,
+        )
+      )
+        return
+      const nextId = tasks[end]?.id ?? tasks[index - 1]?.id
+      deleteTask(task.id)
+      if (nextId) {
+        setFocusId(nextId)
+        requestAnimationFrame(() => inputRefs.current[nextId]?.focus())
+      }
+    },
+    [tasks, deleteTask],
+  )
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>, task: Task) => {
       const idx = tasks.findIndex((t) => t.id === task.id)
@@ -76,9 +99,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
       if (e.key === 'Backspace' && task.text === '') {
         e.preventDefault()
         if (tasks.length === 1) return
-        const prevId = idx > 0 ? tasks[idx - 1].id : null
-        deleteTask(task.id)
-        if (prevId) setFocusId(prevId)
+        requestDeleteTask(task, true)
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault()
@@ -89,7 +110,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         if (idx < tasks.length - 1) setFocusId(tasks[idx + 1].id)
       }
     },
-    [tasks, addTask, deleteTask, indentTask, outdentTask],
+    [tasks, addTask, requestDeleteTask, indentTask, outdentTask],
   )
 
   function handleImport() {
@@ -134,10 +155,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
           </button>
           <button
             className="icon-btn danger"
-            data-tooltip="Clear all"
-            aria-label="Clear all"
+            data-tooltip="Clear all tasks"
+            aria-label="Clear all tasks"
             onClick={() => {
-              if (confirm('Clear all tasks?')) clearAll()
+              if (
+                confirm(
+                  'Clear all tasks? Recorded activity is kept. Ongoing activity for deleted tasks will be saved and ended.',
+                )
+              )
+                clearAll()
             }}
           >
             🗑
@@ -263,6 +289,14 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                 />
 
                 <DelegationActions task={task} now={now} timer={timer} />
+                <button
+                  className="task-delete"
+                  data-tooltip="Delete task and subtasks"
+                  aria-label={`Delete ${task.text || 'Untitled task'} and its subtasks`}
+                  onClick={() => requestDeleteTask(task)}
+                >
+                  🗑
+                </button>
                 {/* Pin button — only visible on hover */}
                 {!task.checked && (
                   <button

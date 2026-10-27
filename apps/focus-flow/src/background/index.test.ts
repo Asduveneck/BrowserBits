@@ -372,3 +372,25 @@ it('auto-advances the pin and its work segment when the pinned task is completed
   expect(sessions()).toMatchObject([{ taskId: 'A', startedAt: 100000, endedAt: 160000 }])
   expect(data.activeWorkSegment).toMatchObject({ taskId: 'B', startedAt: 160000 })
 })
+
+it('preserves subtree history and reconciles review when a task subtree is deleted', async () => {
+  await send({
+    type: 'SET_TASKS',
+    tasks: tasks.map((task) => (task.id === 'B' ? { ...task, depth: 1 } : task)),
+  })
+  await send({ type: 'START' })
+  await send({ type: 'DELEGATE', taskId: 'B', assignee: 'AI' })
+  vi.setSystemTime(160000)
+  await send({ type: 'START_REVIEW', taskId: 'B' })
+  vi.setSystemTime(220000)
+  await send({ type: 'SET_TASKS', tasks: tasks.filter((task) => task.id === 'C') })
+  expect(sessions()).toMatchObject([
+    { taskId: 'A', taskPath: ['A'], endedAt: 160000 },
+    { taskId: 'B', taskPath: ['A', 'B'], ancestorTaskIds: ['A'], kind: 'review', endedAt: 220000 },
+  ])
+  expect(delegations()).toMatchObject([{ taskId: 'B', taskPath: ['A', 'B'], endedAt: 220000 }])
+  expect(data.activeWorkSegment).toBeNull()
+  expect(data.reviewState).toBeNull()
+  expect(data.pinnedTaskId).toBeNull()
+  expect(data.timerState).toMatchObject({ running: true })
+})
