@@ -59,13 +59,13 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
   }, [focusId])
 
   const requestDeleteTask = useCallback(
-    (task: Task, emptyShortcut = false) => {
+    (task: Task) => {
       const index = tasks.findIndex((t) => t.id === task.id)
       if (index === -1) return
       const end = subtreeEnd(tasks, index)
       const children = end - index - 1
       if (
-        (!emptyShortcut || children > 0) &&
+        children > 0 &&
         !confirm(
           `Delete “${task.text || 'Untitled task'}”${children ? ` and ${children} subtask${children === 1 ? '' : 's'}` : ''}? Recorded activity is kept. Ongoing activity for deleted tasks will be saved and ended.`,
         )
@@ -99,7 +99,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
       if (e.key === 'Backspace' && task.text === '') {
         e.preventDefault()
         if (tasks.length === 1) return
-        requestDeleteTask(task, true)
+        requestDeleteTask(task)
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault()
