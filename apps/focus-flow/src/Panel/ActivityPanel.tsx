@@ -19,21 +19,23 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
   const [mode, setMode] = useState<'timeline' | 'tasks'>('timeline')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState<{ message: string; error?: boolean } | null>(null)
   const [clearing, setClearing] = useState(false)
   const rows = timeline(sessions, delegations, tasks, now)
   const totals = taskTotals(rows, tasks)
   useEffect(() => {
     if (!feedback) return
-    const id = setTimeout(() => setFeedback(''), 2500)
+    const id = setTimeout(() => setFeedback(null), 3500)
     return () => clearTimeout(id)
   }, [feedback])
   async function copy(summary: boolean) {
     try {
       await navigator.clipboard.writeText(summary ? copyTaskSummary(totals) : copyTimeline(rows))
-      setFeedback(summary ? 'Copied task summary' : 'Copied timeline')
+      setFeedback({
+        message: summary ? 'Task summary copied to clipboard' : 'Timeline copied to clipboard',
+      })
     } catch {
-      setFeedback('Copy failed. Please try again.')
+      setFeedback({ message: 'Copy failed. Please try again.', error: true })
     }
   }
   return (
@@ -78,9 +80,9 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
             try {
               await clearHistory()
               setEditingId(null)
-              setFeedback('Recorded activity cleared. Ongoing activity is kept.')
+              setFeedback({ message: 'Recorded activity cleared. Ongoing activity is kept.' })
             } catch {
-              setFeedback('Could not clear activity. Please try again.')
+              setFeedback({ message: 'Could not clear activity. Please try again.', error: true })
             } finally {
               setClearing(false)
             }
@@ -88,13 +90,22 @@ export function ActivityPanel({ tasks }: { tasks: Task[] }) {
         >
           🗑
         </button>
+        <div
+          className={`activity-feedback${feedback ? ' visible' : ''}${feedback?.error ? ' error' : ''}`}
+          role="status"
+          aria-atomic="true"
+        >
+          {feedback && (
+            <>
+              <span aria-hidden="true">{feedback.error ? '!' : '✓'}</span>
+              <span>{feedback.message}</span>
+            </>
+          )}
+        </div>
       </div>
       <p id="activity-clear-scope" className="activity-meta">
         Clear all removes recorded activity in both views. Tasks and ongoing activity are kept.
       </p>
-      <div className="activity-feedback" role="status">
-        {feedback}
-      </div>
       <p className="activity-meta">
         Personal: {formatDuration(personalTotal(rows))} · Delegated elapsed shown separately
       </p>

@@ -1292,6 +1292,7 @@ body {
   border-style: dashed;
 }
 .activity-copy {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -1328,9 +1329,28 @@ body {
   cursor: default;
 }
 .activity-feedback {
-  min-height: 1.4em;
-  font: 11px monospace;
-  color: var(--muted);
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.activity-feedback.visible {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--positive-text);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--positive-text);
+  box-shadow: 0 4px 14px var(--shadow);
+  font: 12px/1.5 monospace;
+}
+.activity-feedback.error {
+  color: var(--danger-text);
+  border-color: var(--danger-text);
 }
 .activity-clear,
 .activity-row-actions button {
