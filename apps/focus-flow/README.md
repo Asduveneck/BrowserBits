@@ -92,6 +92,18 @@ Tasks, activity, and settings stay in your browser's local extension storage.
 
 <img src="docs/media/settings.png" alt="Customize Focus Flow settings and appearance" width="420">
 
+### Back up and restore your data
+
+Download a JSON backup of your tasks, activity, timer, blocking, and other
+settings, then restore it later or in another browser. Focus Flow validates a
+backup before replacing data, and restoring pauses the timer. Backups contain
+personal data, so store them privately. See [Backup and restore](#backup-and-restore)
+for what is included and how validation works.
+
+<!-- Add docs/media/backup_restore.gif or docs/media/backup_restore.png when ready:
+<img src="docs/media/backup_restore.gif" alt="Download a Focus Flow backup, preview it, and restore it" width="800">
+-->
+
 ## How to use
 
 ### Timer
@@ -395,8 +407,15 @@ their original start times.
 
 Choose a backup to validate it and preview its date and record counts, then use
 **Replace data and restore** to replace current data. Download a backup of current
-data first if you want to keep it. Invalid and incompatible backups are rejected
-before any data is replaced. Backups contain personal data; store them privately.
+data first if you want to keep it. A backup is rejected if it is not a JSON object
+in Focus Flow's supported format and version, has a mismatched storage schema,
+has an invalid export date, omits required data, or contains malformed values or
+relationships (such as duplicate record IDs, invalid task nesting, a pin to a
+missing task, or an end time before a start time). Validation completes before
+the replacement write; a storage write failure also prevents the app from
+reloading its in-memory state. Backups contain personal data; store them privately.
 Site access permissions and browser keyboard shortcuts are browser-managed and
 cannot be transferred; grant site access again in Website blocking if needed.
 Temporary site bypass grants and live timer anchors are never restored.
+Backup and restore opens in its own window in both browsers so the file selection
+and preview remain available after the file chooser closes.

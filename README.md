@@ -159,7 +159,8 @@ script).
 TypeScript checking and tests run on push rather than commit to keep commits
 fast.
 
-To skip hooks when necessary (use sparingly): `git commit --no-verify`
+Keep hooks enabled so staged files are checked before commits and typechecking
+and tests run before pushes.
 
 ---
 

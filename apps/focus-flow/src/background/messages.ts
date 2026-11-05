@@ -8,7 +8,7 @@ import { getHealthyBreakSettings, updateHealthyBreakSettings } from './alerts'
 import { applyParkingMessage } from './parking'
 import { blocker, worker } from './state'
 import * as timer from './timer'
-import { getDetachedWindowId, openDetachedWindow } from './window'
+import { getDetachedWindowId, openBackupWindow, openDetachedWindow } from './window'
 
 /** Pushes from the worker or the offscreen document; this worker does not answer them. */
 export const PUSH_MESSAGE_TYPES: readonly string[] = [
@@ -125,6 +125,8 @@ export async function handleMessage(
       return { windowId: getDetachedWindowId() }
     case 'OPEN_WINDOW':
       return { windowId: await openDetachedWindow() }
+    case 'OPEN_BACKUP_WINDOW':
+      return { windowId: await openBackupWindow() }
 
     case 'CLEAR_ACTIVITY_HISTORY':
       await activity.clearActivityHistory()

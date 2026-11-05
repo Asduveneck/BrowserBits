@@ -2,11 +2,28 @@ import { useRef, useState } from 'react'
 import { parseBackup, type Backup } from '../lib/backup'
 import { STORAGE_VERSION } from '../background/storage-version'
 
-export function BackupSettings() {
+export function BackupSettings({ standalone = false }: { standalone?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [backup, setBackup] = useState<Backup | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  if (!standalone) {
+    return (
+      <div className="settings-stack">
+        <p>
+          Open backup and restore in its own window to keep the file selection and preview
+          available.
+        </p>
+        <button
+          type="button"
+          className="small-btn"
+          onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_BACKUP_WINDOW' })}
+        >
+          Open backup and restore
+        </button>
+      </div>
+    )
+  }
   async function download() {
     setBusy(true)
     setMessage('')

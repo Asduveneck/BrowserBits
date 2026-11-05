@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        backup: resolve(__dirname, 'backup.html'),
         break: resolve(__dirname, 'break.html'),
         blocked: resolve(__dirname, 'blocked.html'),
         offscreen: resolve(__dirname, 'offscreen.html'),
