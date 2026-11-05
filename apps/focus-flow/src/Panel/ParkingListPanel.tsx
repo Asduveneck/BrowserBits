@@ -55,18 +55,16 @@ export function ParkingListPanel() {
               </Fragment>
             ) : (
               <Fragment key="viewing">
-                <span className="parking-text">{item.text}</span>
                 <button
-                  className="icon-btn"
+                  className="parking-text"
                   type="button"
-                  data-tooltip="Edit parking item"
                   aria-label={`Edit ${item.text}`}
                   onClick={() => {
                     setEditingId(item.id)
                     setDraft(item.text)
                   }}
                 >
-                  ✎
+                  {item.text}
                 </button>
                 <button
                   className="icon-btn"
@@ -103,7 +101,7 @@ export function ParkingListPanel() {
       <div className="task-hints">
         <span>Enter = confirm</span>
         <span>Esc = cancel edit</span>
-        <span>✎ edit</span>
+        <span>Click item to edit</span>
         <span>↓ move to bottom of tasks</span>
       </div>
     </div>

@@ -1466,7 +1466,17 @@ body {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font-size: 12px;
+  text-align: left;
+  cursor: text;
+}
+.parking-text:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .parking-capture {
   border: 1px solid var(--border);
