@@ -13,7 +13,8 @@ BrowserBits/
 ├── apps/
 │   ├── attention-guard/  # Scheduled and Deep Work website blocking
 │   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
-│   └── playground/       # Proof-of-concept extension (popup + background + scripting)
+│   ├── playground/       # Proof-of-concept extension (popup + background + scripting)
+│   └── toolbox/          # Work in progress for browser utilities.
 ├── packages/
 │   ├── blocker-dnr/      # declarativeNetRequest adapter for blocker-core
 │   ├── blocker-core/     # Browser-independent blocking policy engine
@@ -103,6 +104,21 @@ Load that `dist/` directory as an unpacked extension. Attention Guard requests
 access only to domains the user saves, then enforces always-on, scheduled, or
 Deep Work-only rules. See `apps/attention-guard/README.md` for its permission
 rationale and architecture.
+
+---
+
+## BrowserBits Toolbox
+
+Work in progress. The Toolbox is a Chrome extension with a popup and side panel for copying the
+current page URL or a Markdown link. The intent is to expand the browser with useful tools users can enable
+and shortcut/configure.
+
+Its generated manifest requires Chrome 127+
+and uses `activeTab`, `storage`, and `sidePanel` permissions.
+
+The current checkout does not include the Toolbox source or package metadata, so
+it cannot be built from this repository yet. The existing local `dist/` output is
+ignored by Git and is not part of the repository.
 
 ---
 
