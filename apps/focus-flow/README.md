@@ -419,3 +419,6 @@ cannot be transferred; grant site access again in Website blocking if needed.
 Temporary site bypass grants and live timer anchors are never restored.
 Backup and restore opens in its own window in both browsers so the file selection
 and preview remain available after the file chooser closes.
+For a populated walkthrough, try the [synthetic demo backup](docs/demo-backup.json)
+in a separate browser profile. Restoring it replaces that profile's current
+Focus Flow data.

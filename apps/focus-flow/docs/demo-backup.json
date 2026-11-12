@@ -1,0 +1,149 @@
+{
+  "format": "focus-flow-backup",
+  "version": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-09T14:00:00.000Z",
+  "data": {
+    "tasks": [
+      { "id": "demo-plan", "text": "Plan the launch", "checked": false, "depth": 0 },
+      { "id": "demo-outline", "text": "Write the README outline", "checked": true, "depth": 1 },
+      {
+        "id": "demo-screenshots",
+        "text": "Capture updated screenshots",
+        "checked": false,
+        "depth": 1
+      },
+      { "id": "demo-review", "text": "Review release checklist", "checked": false, "depth": 0 },
+      {
+        "id": "demo-firefox",
+        "text": "Verify backup and restore in Firefox",
+        "checked": false,
+        "depth": 1
+      },
+      {
+        "id": "demo-chrome",
+        "text": "Verify backup and restore in Chrome",
+        "checked": false,
+        "depth": 1
+      },
+      { "id": "demo-share", "text": "Share the release notes", "checked": false, "depth": 0 }
+    ],
+    "parkingItems": [
+      { "id": "demo-park-1", "text": "Add a short backup and restore demo" },
+      { "id": "demo-park-2", "text": "Check keyboard navigation on the task list" }
+    ],
+    "workSessions": [
+      {
+        "id": "demo-work-1",
+        "taskId": "demo-outline",
+        "taskLabel": "Write the README outline",
+        "taskPath": ["Plan the launch", "Write the README outline"],
+        "ancestorTaskIds": ["demo-plan"],
+        "kind": "work",
+        "startedAt": 1794232800000,
+        "endedAt": 1794234600000
+      },
+      {
+        "id": "demo-work-2",
+        "taskId": "demo-screenshots",
+        "taskLabel": "Capture updated screenshots",
+        "taskPath": ["Plan the launch", "Capture updated screenshots"],
+        "ancestorTaskIds": ["demo-plan"],
+        "kind": "work",
+        "startedAt": 1794234900000,
+        "endedAt": 1794236100000
+      },
+      {
+        "id": "demo-review-1",
+        "taskId": "demo-firefox",
+        "taskLabel": "Verify backup and restore in Firefox",
+        "taskPath": ["Review release checklist", "Verify backup and restore in Firefox"],
+        "ancestorTaskIds": ["demo-review"],
+        "kind": "review",
+        "startedAt": 1794236400000,
+        "endedAt": 1794237000000
+      }
+    ],
+    "delegationSessions": [
+      {
+        "id": "demo-delegation-1",
+        "taskId": "demo-share",
+        "taskLabel": "Share the release notes",
+        "taskPath": ["Share the release notes"],
+        "ancestorTaskIds": [],
+        "assignee": "Alex",
+        "startedAt": 1794237300000,
+        "endedAt": 1794238200000
+      }
+    ],
+    "pinnedTaskId": "demo-review",
+    "reviewState": null,
+    "timerState": {
+      "running": false,
+      "mode": "work",
+      "remaining": 1500,
+      "total": 1500,
+      "sessionsCompleted": 2,
+      "workDuration": 1500,
+      "longBreakDuration": 900,
+      "shortBreakDuration": 300,
+      "longBreakAfter": 4,
+      "longBreakEnabled": true,
+      "customDurations": [],
+      "notificationSetting": "quiet",
+      "completionBehavior": "stop"
+    },
+    "blockingSettings": {
+      "version": 1,
+      "enabled": false,
+      "bypassMinutes": 5,
+      "soft": {
+        "patterns": ["news.example"],
+        "exceptions": [],
+        "access": "breaks",
+        "unlockTime": "18:00",
+        "requireSessions": false,
+        "sessions": 1
+      },
+      "hard": {
+        "patterns": ["social.example"],
+        "exceptions": ["social.example/messages/"],
+        "access": "never",
+        "unlockTime": "18:00",
+        "requireSessions": true,
+        "sessions": 2
+      }
+    },
+    "blockingProgress": {
+      "date": "2026-11-9",
+      "completed": 2,
+      "countedCurrentSession": false
+    },
+    "healthyBreakSettings": {
+      "enabled": true,
+      "openBreakTab": true,
+      "notificationLevel": "normal",
+      "suggestions": [
+        { "id": "water", "label": "Water", "enabled": true, "builtIn": true },
+        { "id": "stretch", "label": "Stretch", "enabled": true, "builtIn": true },
+        { "id": "walk", "label": "Walk", "enabled": true, "builtIn": true },
+        {
+          "id": "distance",
+          "label": "Look into the distance",
+          "enabled": true,
+          "builtIn": true
+        },
+        {
+          "id": "demo-breathe",
+          "label": "Take five slow breaths",
+          "enabled": true,
+          "builtIn": false
+        }
+      ]
+    },
+    "parkingShortcutEnabled": false,
+    "pinAdvanceBehavior": "ask",
+    "minimizeTimerInFocus": false,
+    "themePreference": "dark"
+  }
+}
