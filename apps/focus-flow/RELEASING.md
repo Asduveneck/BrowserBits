@@ -65,8 +65,39 @@ Submission to both stores is manual: download the files from the GitHub Release.
 4. Declare no data collection, matching the manifest, and use the README's
    [Privacy](README.md#privacy) statement. A privacy policy is only required when
    data leaves the device.
-5. In the reviewer notes, explain the expected linter warnings and include the
-   build instructions above.
+5. Paste the reviewer note below. It includes build instructions, expected
+   validator warnings, and links to the bundled third-party libraries.
+
+### Reviewer notes
+
+```text
+Focus Flow is built with Vite, so the uploaded extension contains bundled
+JavaScript. The source archive is included for review.
+
+Build environment: Node.js 22 and pnpm 12.3.4.
+From the source archive root, run:
+
+corepack enable
+pnpm install --frozen-lockfile
+pnpm --filter focus-flow build
+
+The Firefox build is written to apps/focus-flow/dist-firefox/.
+
+Third-party libraries included in the extension:
+- React and React DOM: https://github.com/facebook/react
+- @fontsource/dm-mono and @fontsource/syne: https://github.com/fontsource/fontsource
+- DM Mono font source: https://github.com/googlefonts/dm-mono
+- Syne font source: https://gitlab.com/bonjour-monde/fonderie/syne-typeface
+
+The DM Mono and Syne font license notices are included under licenses/ in the
+extension package.
+
+addons-linter reports 0 errors and 0 notices. Its 4 warnings are expected:
+- Two UNSUPPORTED_API warnings for Chrome-only chrome.offscreen references.
+  Calls are feature-guarded, and the Firefox build omits the offscreen
+  permission and page.
+- Two UNSAFE_VAR_ASSIGNMENT warnings for innerHTML in bundled React DOM code.
+```
 
 The add-on ID `focus-flow@browserbits` is permanent once the first version is
 uploaded.
