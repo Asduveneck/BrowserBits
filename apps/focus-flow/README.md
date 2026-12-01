@@ -381,6 +381,7 @@ blocking by enabling it or saving a list in **Settings → Website blocking**, o
 
 - React 19 + TypeScript
 - Vite with a manual multi-entry Rollup config (popup + background service worker built separately)
+- Bundled DM Mono and Syne fonts use the SIL Open Font License 1.1; their license notices are included in both browser builds under `licenses/`
 - No UI libraries — all components and drag-to-reorder are hand-rolled with pointer events
 - The background worker owns the countdown, anchored to the wall clock. A one-second interval pushes display ticks while the worker is alive, and a 30-second `chrome.alarms` heartbeat (Chrome's minimum for packed extensions; Firefox has no minimum) wakes it if the browser stops it. React state never owns the countdown
 - One codebase serves both browsers. Chrome runs `background.js` as a service worker; Firefox runs it as an event page. Only the manifest differs (see [Firefox build details](#firefox-build-details)); the code feature-detects the two remaining gaps (no `offscreen` API, no notification `silent` option)

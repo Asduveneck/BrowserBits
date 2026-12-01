@@ -43,7 +43,7 @@ BrowserBits/
 ## Installation
 
 ```bash
-git clone TODO-REPO-URL BrowserBits
+git clone https://github.com/Asduveneck/BrowserBits.git BrowserBits
 cd BrowserBits
 
 # Use the correct Node version
