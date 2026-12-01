@@ -45,13 +45,9 @@ progress through the cycle; the next focus session waits for you to start it.
   </tr>
 </table>
 
-<details>
-<summary>Details</summary>
-
 Cycle through tasks without leaving the timer view. Enable a long break after a
 chosen number of focus sessions, or minimize timer settings while a focus session
 runs.
-</details>
 
 ### Set distractions aside
 
@@ -61,15 +57,12 @@ to act on them.
 
 <img src="docs/media/parking_popup.webp" alt="Capture a distraction in the parking window while browsing" width="800">
 
-<details>
-<summary>Details</summary>
-
 Capture items in the Parking tab or use the optional keyboard shortcut to open a
 small capture window. Edit, delete, or promote parked items to your task list
-when you are ready.
+when you are ready. It gives a distracting thought somewhere safe to go without
+making it your next task right away.
 
 <img src="docs/media/promotion.webp" alt="Promote a parked distraction to the task list" width="420">
-</details>
 
 ### Get help returning to focus
 
@@ -80,7 +73,7 @@ and temporary access allowances.
 <img src="docs/media/website_blocking.webp" alt="Configure website blocking and see a distracting site blocked" width="800">
 
 <details>
-<summary>Details</summary>
+<summary>How blocking rules and access work</summary>
 
 Choose soft rules that let you pause and confirm before continuing, or hard rules
 that block access while a site is restricted. Add site or path exceptions, allow
@@ -107,13 +100,10 @@ else or an AI. Delegated time stays separate from your personal totals.
 
 <img src="docs/media/activities.webp" alt="Review the activity timeline and time spent on tasks" width="420">
 
-<details>
-<summary>Details</summary>
-
 Activity shows a dated timeline and task totals, with Markdown export and controls
 to correct completed records. Personal totals include work and review; delegated
-time is tracked separately and may overlap.
-</details>
+time is tracked separately and may overlap. Use the timeline and task summaries
+to get a rough picture of where your work time went.
 
 ### Make the routine yours
 
