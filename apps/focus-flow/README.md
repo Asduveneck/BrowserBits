@@ -6,13 +6,6 @@ Built for Chrome 116+ and Firefox 153+.
 Choose your next task, start a focus session, and keep distractions out of the way.
 Use Focus Flow in the browser popup or detach it into its own window.
 
-> **Main demo placeholder:** An overview showing task selection, a focus session,
-> and website blocking will go here.
-
-<!-- Add docs/media/main_demo.gif when the overview is ready, then uncomment:
-<img src="docs/media/main_demo.gif" alt="Choose a task, start focusing, and block a distracting website with Focus Flow" width="800">
--->
-
 ## Install
 
 Store links will be added here when available. To try a local build now, follow
@@ -29,70 +22,118 @@ Chrome: TODO-CWS-LINK
 
 ### Focus on your next task
 
-<img src="docs/media/custom_times.gif" alt="Set a custom focus duration in Focus Flow" width="420">
+Choose a focus duration, keep your current task in view, and move through focus
+and break sessions.
+
+<details>
+<summary>Details</summary>
 
 Choose a preset or custom focus duration, then alternate between focus sessions
-and short or long breaks.
-
-<img src="docs/media/tasks_with_timer.gif" alt="View and cycle through tasks while the focus timer runs" width="420">
-
-Pin a task to keep it visible above the timer, or cycle
+and short or long breaks. Pin a task to keep it visible above the timer, or cycle
 through tasks without leaving the timer view. Session dots track your cycle.
+
+<img src="docs/media/time.webp" alt="Choose a focus duration and view the running timer" width="420">
+
+<img src="docs/media/tasks_with_timer.webp" alt="View and cycle through tasks while the focus timer runs" width="420">
+</details>
 
 ### Organize your work
 
-Break work into nested tasks, edit inline, and drag to reorder.
+Break work into nested tasks, reorder them, and keep your current priority pinned.
 
-<img src="docs/media/task_management.gif" alt="Organize nested tasks and pin a task to the timer" width="420">
+<details>
+<summary>Details</summary>
 
-Import a Markdown
-checklist, check off subtasks, and pin your current priority to the timer.
+Edit tasks inline, drag to reorder, import a Markdown checklist, and check off
+subtasks. Pin your current priority to the timer.
+
+<img src="docs/media/task_management.webp" alt="Organize nested tasks and pin a task to the timer" width="420">
+</details>
 
 ### Keep distractions for later
 
-Park a thought without switching away from your session. Capture it in the Parking
-tab or use the optional keyboard shortcut to open a small capture window. Promote parked items to your task list when you are ready to act on them.
+Capture a thought without leaving your session, then turn it into a task when
+you are ready.
 
-<img src="docs/media/parking_lot_with_popup.gif" alt="Capture a distraction in the parking window while browsing" width="800">
+<details>
+<summary>Details</summary>
 
-<img src="docs/media/parking_lot_promotion.gif" alt="Promote a parked distraction to the task list" width="420">
+Capture items in the Parking tab or use the optional keyboard shortcut to open a
+small capture window. Promote parked items to your task list when you are ready
+to act on them.
+
+<img src="docs/media/parking_popup.webp" alt="Capture a distraction in the parking window while browsing" width="800">
+
+<img src="docs/media/promotion.webp" alt="Promote a parked distraction to the task list" width="420">
+</details>
 
 ### Protect your focus
+
+Set website rules that match your focus sessions, with exceptions and temporary
+access allowances.
+
+<details>
+<summary>Details</summary>
 
 Configure soft and hard website block lists with site or path exceptions. Add
 break allowances, daily unlock times, or a required number of completed focus
 sessions. Blocking is optional; site access is requested for configured domains.
 
-<img src="docs/media/website_blocking.gif" alt="Configure website blocking and see a distracting site blocked" width="800">
+<img src="docs/media/website_blocking.webp" alt="Configure website blocking and see a distracting site blocked" width="800">
 
 See [Website blocking](#website-blocking) for setup, exceptions, and access rules.
+</details>
 
 ### Take a healthy break
 
-Step away from the screen with an optional full-page break timer, editable
-suggestions, and quiet, normal, or loud break-end alerts. Your next focus session
-waits for you to start it.
+Step away with a dedicated break timer and optional end-of-break alerts.
 
-<img src="docs/media/healthy_breaks.gif" alt="Take a healthy break with a full-page timer and break suggestions" width="800">
+<details>
+<summary>Details</summary>
+
+Use an optional full-page break timer, editable suggestions, and quiet, normal,
+or loud break-end alerts. Your next focus session waits for you to start it.
+
+<img src="docs/media/healthy_break.webp" alt="Take a healthy break with a full-page timer and break suggestions" width="800">
+</details>
 
 ### See where your time went
+
+Review your work history by day and task, with personal and delegated time kept
+separate.
+
+<details>
+<summary>Details</summary>
 
 Track personal work, delegate tasks to someone else or an AI, and record review
 time. Activity shows a dated timeline and task totals, with Markdown export and
 controls to correct completed records. Delegated time stays separate from your
 personal focus totals.
 
-<img src="docs/media/activities_ui.gif" alt="Review the activity timeline and time spent on tasks" width="420">
+<img src="docs/media/activities.webp" alt="Review the activity timeline and time spent on tasks" width="420">
+</details>
 
 ### Make it yours
 
+Choose your appearance and workflow settings, and use Focus Flow in a detached
+window.
+
+<details>
+<summary>Details</summary>
+
 Follow your system theme or choose light or dark. Hide timer settings while
-focusing, configure task and parking behavior, and work from a detached window.
-Tasks, activity, and settings stay in your browser's local extension storage.
+focusing and configure task and parking behavior. Tasks, activity, and settings
+stay in your browser's local extension storage.
 
 <img src="docs/media/settings.png" alt="Customize Focus Flow settings and appearance" width="420">
+</details>
 
 ### Back up and restore your data
+
+Save a portable backup of your Focus Flow data and restore it when needed.
+
+<details>
+<summary>Details</summary>
 
 Download a JSON backup of your tasks, activity, timer, blocking, and other
 settings, then restore it later or in another browser. Focus Flow validates a
@@ -100,9 +141,8 @@ backup before replacing data, and restoring pauses the timer. Backups contain
 personal data, so store them privately. See [Backup and restore](#backup-and-restore)
 for what is included and how validation works.
 
-<!-- Add docs/media/backup_restore.gif or docs/media/backup_restore.png when ready:
-<img src="docs/media/backup_restore.gif" alt="Download a Focus Flow backup, preview it, and restore it" width="800">
--->
+<img src="docs/media/backup_restore.webp" alt="Download a Focus Flow backup, preview it, and restore it" width="800">
+</details>
 
 ## How to use
 
