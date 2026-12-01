@@ -13,7 +13,8 @@ BrowserBits/
 ├── apps/
 │   ├── attention-guard/  # Scheduled and Deep Work website blocking
 │   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
-│   └── playground/       # Proof-of-concept extension (popup + background + scripting)
+│   ├── playground/       # Proof-of-concept extension (popup + background + scripting)
+│   └── toolbox/          # Work in progress for browser utilities.
 ├── packages/
 │   ├── blocker-dnr/      # declarativeNetRequest adapter for blocker-core
 │   ├── blocker-core/     # Browser-independent blocking policy engine
@@ -42,7 +43,7 @@ BrowserBits/
 ## Installation
 
 ```bash
-git clone TODO-REPO-URL BrowserBits
+git clone https://github.com/Asduveneck/BrowserBits.git BrowserBits
 cd BrowserBits
 
 # Use the correct Node version
@@ -106,6 +107,21 @@ rationale and architecture.
 
 ---
 
+## BrowserBits Toolbox
+
+Work in progress. The Toolbox is a Chrome extension with a popup and side panel for copying the
+current page URL or a Markdown link. The intent is to expand the browser with useful tools users can enable
+and shortcut/configure.
+
+Its generated manifest requires Chrome 127+
+and uses `activeTab`, `storage`, and `sidePanel` permissions.
+
+The current checkout does not include the Toolbox source or package metadata, so
+it cannot be built from this repository yet. The existing local `dist/` output is
+ignored by Git and is not part of the repository.
+
+---
+
 ## Running the playground extension
 
 ### Development (with HMR)
@@ -159,7 +175,8 @@ script).
 TypeScript checking and tests run on push rather than commit to keep commits
 fast.
 
-To skip hooks when necessary (use sparingly): `git commit --no-verify`
+Keep hooks enabled so staged files are checked before commits and typechecking
+and tests run before pushes.
 
 ---
 

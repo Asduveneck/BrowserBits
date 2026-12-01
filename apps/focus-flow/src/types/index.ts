@@ -87,6 +87,8 @@ export type ParkingAction =
   | { type: 'PARKING_PROMOTE'; id: string }
 
 export type BgMessage =
+  | { type: 'EXPORT_BACKUP' }
+  | { type: 'RESTORE_BACKUP'; backup: unknown }
   | BlockingMessage
   | ParkingAction
   | { type: 'SET_TASKS'; tasks: Task[] }
@@ -105,6 +107,7 @@ export type BgMessage =
   | { type: 'SET_HEALTHY_BREAK_SETTINGS'; payload: Partial<HealthyBreakSettings> }
   | { type: 'PLAY_BREAK_SOUND' }
   | { type: 'OPEN_WINDOW' }
+  | { type: 'OPEN_BACKUP_WINDOW' }
   | { type: 'GET_WINDOW_ID' }
   | { type: 'CLEAR_ACTIVITY_HISTORY' }
   | { type: 'DELETE_WORK_SESSION'; id: string }

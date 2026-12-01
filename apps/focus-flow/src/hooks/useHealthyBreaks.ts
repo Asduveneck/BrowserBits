@@ -9,6 +9,12 @@ export function useHealthyBreaks() {
     chrome.runtime
       .sendMessage({ type: 'GET_HEALTHY_BREAK_SETTINGS' })
       .then((response: { settings: HealthyBreakSettings }) => setSettings(response.settings))
+    const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'local' && changes.healthyBreakSettings)
+        setSettings(changes.healthyBreakSettings.newValue as HealthyBreakSettings)
+    }
+    chrome.storage.onChanged.addListener(changed)
+    return () => chrome.storage.onChanged.removeListener(changed)
   }, [])
 
   const updateSettings = useCallback(async (payload: Partial<HealthyBreakSettings>) => {

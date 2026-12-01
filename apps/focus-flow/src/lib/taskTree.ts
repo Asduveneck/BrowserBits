@@ -108,3 +108,28 @@ export function nextPinCandidate(tasks: Task[], completedId: string): string | n
   }
   return null
 }
+
+/** Siblings share both depth and the structurally derived parent. */
+export function siblingIndices(tasks: Task[], id: string): number[] {
+  const index = tasks.findIndex((task) => task.id === id)
+  if (index === -1) return []
+  const parent = parentIndex(tasks, index)
+  return tasks.flatMap((task, i) =>
+    task.depth === tasks[index].depth && parentIndex(tasks, i) === parent ? [i] : [],
+  )
+}
+
+/** Move a complete subtree into a sibling's position without changing nesting. */
+export function reorderTaskSubtree(tasks: Task[], id: string, target: number): Task[] {
+  const from = tasks.findIndex((task) => task.id === id)
+  if (from === target || !siblingIndices(tasks, id).includes(target)) return tasks
+  const end = subtreeEnd(tasks, from)
+  const insertion = target > from ? subtreeEnd(tasks, target) : target
+  const remaining = [...tasks.slice(0, from), ...tasks.slice(end)]
+  remaining.splice(
+    insertion > from ? insertion - (end - from) : insertion,
+    0,
+    ...tasks.slice(from, end),
+  )
+  return remaining
+}

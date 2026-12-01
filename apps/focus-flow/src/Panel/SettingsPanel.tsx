@@ -1,7 +1,9 @@
+import { BackupSettings } from '../components/BackupSettings'
 import { BlockingSettingsEditor } from '../components/BlockingSettings'
 import { CollapsibleSection } from '@browserbits/ui'
 import { useTimer } from '../hooks/useTimer'
 import { useHealthyBreaks } from '../hooks/useHealthyBreaks'
+import { useBlocking } from '../hooks/useBlocking'
 import { useThemeSetting } from '../hooks/useThemeSetting'
 import { NOTIFICATION_LABELS, COMPLETION_LABELS } from '../lib/timerDisplay'
 import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from '../lib/theme'
@@ -34,6 +36,7 @@ export default function SettingsPanel({
 }: Props) {
   const { state, setTimer } = hook
   const healthyBreaks = useHealthyBreaks()
+  const blocking = useBlocking()
   const { theme, setTheme } = useThemeSetting()
   return (
     <div className="panel settings-panel">
@@ -121,7 +124,7 @@ export default function SettingsPanel({
           </SettingRow>
         </div>
       </CollapsibleSection>
-      <CollapsibleSection title="Task behavior">
+      <CollapsibleSection title="Tasks and parking">
         <div className="settings-stack">
           <SettingRow label="After completing a pinned task" sub="choose the next task behavior">
             <select
@@ -145,8 +148,11 @@ export default function SettingsPanel({
       >
         <HealthyBreakSettingsEditor hook={healthyBreaks} />
       </CollapsibleSection>
-      <CollapsibleSection title="Website blocking">
-        <BlockingSettingsEditor />
+      <CollapsibleSection
+        title="Website blocking"
+        summary={blocking.status ? (blocking.status.settings.enabled ? 'On' : 'Off') : undefined}
+      >
+        <BlockingSettingsEditor hook={blocking} />
       </CollapsibleSection>
       <CollapsibleSection title="Appearance">
         <SettingRow label="Theme" sub="system follows your OS appearance">
@@ -173,6 +179,9 @@ export default function SettingsPanel({
             onClick={() => setMinimizeInFocus(!minimizeInFocus)}
           />
         </SettingRow>
+      </CollapsibleSection>
+      <CollapsibleSection title="Backup and restore">
+        <BackupSettings />
       </CollapsibleSection>
     </div>
   )

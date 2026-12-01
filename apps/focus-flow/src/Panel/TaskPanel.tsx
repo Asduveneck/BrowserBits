@@ -5,7 +5,7 @@ import { useTaskDragReorder } from '../hooks/useTaskDragReorder'
 import { DelegationActions } from '../components/DelegationActions'
 import { useActivity } from '../hooks/useActivity'
 import type { Task, TimerState } from '../types'
-import { taskProgress } from '../lib/taskTree'
+import { siblingIndices, subtreeEnd, taskProgress } from '../lib/taskTree'
 import { ListTextInput } from '../components/ListTextInput'
 
 interface Props {
@@ -32,6 +32,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     clearAll,
   } = hook
 
+  const [movement, setMovement] = useState('')
   const [focusId, setFocusId] = useState<string | null>(null)
   const [showImport, setShowImport] = useState(false)
   const [importText, setImportText] = useState('')
@@ -44,6 +45,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     onDragHandlePointerDown,
     onDragPointerMove,
     onDragPointerUp,
+    onDragPointerCancel,
   } = useTaskDragReorder(tasks, reorderTask)
 
   // Focus when focusId changes
@@ -56,6 +58,29 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
     }
   }, [focusId])
 
+  const requestDeleteTask = useCallback(
+    (task: Task) => {
+      const index = tasks.findIndex((t) => t.id === task.id)
+      if (index === -1) return
+      const end = subtreeEnd(tasks, index)
+      const children = end - index - 1
+      if (
+        children > 0 &&
+        !confirm(
+          `Delete “${task.text || 'Untitled task'}”${children ? ` and ${children} subtask${children === 1 ? '' : 's'}` : ''}? Recorded activity is kept. Ongoing activity for deleted tasks will be saved and ended.`,
+        )
+      )
+        return
+      const nextId = tasks[end]?.id ?? tasks[index - 1]?.id
+      deleteTask(task.id)
+      if (nextId) {
+        setFocusId(nextId)
+        requestAnimationFrame(() => inputRefs.current[nextId]?.focus())
+      }
+    },
+    [tasks, deleteTask],
+  )
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>, task: Task) => {
       const idx = tasks.findIndex((t) => t.id === task.id)
@@ -65,18 +90,16 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         const newId = addTask('', task.depth, task.id)
         setFocusId(newId)
       }
-      if (e.key === 'Tab') {
+      if (e.altKey && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         e.preventDefault()
-        if (e.shiftKey) outdentTask(task.id)
+        if (e.key === 'ArrowLeft') outdentTask(task.id)
         else indentTask(task.id)
         setFocusId(task.id)
       }
       if (e.key === 'Backspace' && task.text === '') {
         e.preventDefault()
         if (tasks.length === 1) return
-        const prevId = idx > 0 ? tasks[idx - 1].id : null
-        deleteTask(task.id)
-        if (prevId) setFocusId(prevId)
+        requestDeleteTask(task)
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault()
@@ -87,7 +110,7 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         if (idx < tasks.length - 1) setFocusId(tasks[idx + 1].id)
       }
     },
-    [tasks, addTask, deleteTask, indentTask, outdentTask],
+    [tasks, addTask, requestDeleteTask, indentTask, outdentTask],
   )
 
   function handleImport() {
@@ -132,10 +155,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
           </button>
           <button
             className="icon-btn danger"
-            data-tooltip="Clear all"
-            aria-label="Clear all"
+            data-tooltip="Clear all tasks"
+            aria-label="Clear all tasks"
             onClick={() => {
-              if (confirm('Clear all tasks?')) clearAll()
+              if (
+                confirm(
+                  'Clear all tasks? Recorded activity is kept. Ongoing activity for deleted tasks will be saved and ended.',
+                )
+              )
+                clearAll()
             }}
           >
             🗑
@@ -180,11 +208,15 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
         ref={listRef}
         onPointerMove={draggingId ? onDragPointerMove : undefined}
         onPointerUp={draggingId ? onDragPointerUp : undefined}
+        onPointerCancel={draggingId ? onDragPointerCancel : undefined}
       >
         {tasks.map((task, idx) => {
           const isPinned = task.id === pinnedTaskId
           const isDragging = task.id === draggingId
-          const isDropTarget = draggingId && dropIndex === idx && task.id !== draggingId
+          const from = tasks.findIndex((t) => t.id === draggingId)
+          const marker =
+            dropIndex !== null && dropIndex > from ? subtreeEnd(tasks, dropIndex) : dropIndex
+          const isDropTarget = draggingId && marker === idx && dropIndex !== from
 
           return (
             <Fragment key={task.id}>
@@ -205,13 +237,37 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                 ))}
 
                 {/* Drag handle */}
-                <span
+                <button
                   className="drag-handle"
-                  data-tooltip="Drag to reorder"
+                  aria-label={`Reorder ${task.text || 'Untitled task'}`}
+                  aria-describedby="reorder-instructions"
+                  data-tooltip="Reorder task and subtasks"
                   onPointerDown={(e) => onDragHandlePointerDown(e, task.id)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                    e.preventDefault()
+                    const siblings = siblingIndices(tasks, task.id)
+                    const position = siblings.indexOf(idx)
+                    const next = position + (e.key === 'ArrowUp' ? -1 : 1)
+                    if (next < 0 || next >= siblings.length) {
+                      setMovement(
+                        `${task.text || 'Untitled task'} is already ${next < 0 ? 'first' : 'last'} among siblings.`,
+                      )
+                      return
+                    }
+                    reorderTask(task.id, siblings[next])
+                    setMovement(
+                      `${task.text || 'Untitled task'} moved to position ${next + 1} of ${siblings.length} among siblings, with its subtasks.`,
+                    )
+                    const handle = e.currentTarget
+                    requestAnimationFrame(() => {
+                      handle.focus()
+                      handle.scrollIntoView({ block: 'nearest' })
+                    })
+                  }}
                 >
                   ⠿
-                </span>
+                </button>
 
                 <button
                   className="task-check"
@@ -227,12 +283,22 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
                   }}
                   value={task.text}
                   placeholder="Task…"
+                  aria-label="Task name"
+                  aria-describedby="task-input-instructions"
                   onChange={(e) => updateTask(task.id, { text: e.target.value })}
                   onKeyDown={(e) => handleKeyDown(e, task)}
                   onFocus={() => setFocusId(task.id)}
                 />
 
                 <DelegationActions task={task} now={now} timer={timer} />
+                <button
+                  className="task-delete"
+                  data-tooltip="Delete task and subtasks"
+                  aria-label={`Delete ${task.text || 'Untitled task'} and its subtasks`}
+                  onClick={() => requestDeleteTask(task)}
+                >
+                  🗑
+                </button>
                 {/* Pin button — only visible on hover */}
                 {!task.checked && (
                   <button
@@ -248,12 +314,27 @@ export default function TaskPanel({ onPinTask, pinnedTaskId, hook, timer }: Prop
             </Fragment>
           )
         })}
+        {draggingId &&
+          dropIndex !== null &&
+          dropIndex > tasks.findIndex((t) => t.id === draggingId) &&
+          subtreeEnd(tasks, dropIndex) === tasks.length && <div className="drop-line" />}
       </div>
 
+      <p id="task-input-instructions" className="sr-only">
+        Enter adds a task. Alt+Shift+Right indents; Alt+Shift+Left outdents. Tab and Shift+Tab
+        navigate controls.
+      </p>
+      <p id="reorder-instructions" className="sr-only">
+        On a reorder handle, use Up and Down arrows to move the task and its subtasks among
+        siblings.
+      </p>
+      <span role="status" className="sr-only">
+        {movement}
+      </span>
       <div className="task-hints">
         <span>Enter = new</span>
-        <span>Tab = indent</span>
-        <span>⠿ drag to reorder</span>
+        <span>Alt+Shift+←/→ = outdent/indent</span>
+        <span>⠿ drag or focus + ↑/↓ to reorder</span>
         <span>◎ pin to timer</span>
       </div>
     </div>

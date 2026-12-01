@@ -86,6 +86,12 @@ export class BlockingController {
     await this.sync()
   }
 
+  async restoreSettings(input: unknown) {
+    this.settings = parseBlockingSettings(input)
+    this.loadError = null
+    await this.clearGrants()
+  }
+
   async clearGrants() {
     this.grants = []
     this.previous = null
