@@ -1,10 +1,12 @@
 # Focus Flow
 
-A focus timer that connects your tasks, distraction blocking, and healthy breaks.
-Built for Chrome 116+ and Firefox 153+.
+Focus Flow is a browser workspace for getting back to focused work. Choose a task,
+work in customizable sessions, set distractions aside, and take breaks when you
+need them. Tasks, the timer, website blocking, and time tracking work together
+to support a routine that fits you.
 
-Choose your next task, start a focus session, and keep distractions out of the way.
-Use Focus Flow in the browser popup or detach it into its own window.
+Use Focus Flow in the browser popup or detach it into its own window. It is built
+for Chrome 116+ and Firefox 153+.
 
 ## Install
 
@@ -20,112 +22,114 @@ Chrome: TODO-CWS-LINK
 
 ## Features
 
-### Focus on your next task
+### Choose what to work on
 
-Choose a focus duration, keep your current task in view, and move through focus
-and break sessions.
+Give your attention a clear place to go. Organize work into nested tasks, choose
+what to tackle next, and keep your current priority beside the timer.
 
-<img src="docs/media/time.webp" alt="Choose a focus duration and view the running timer" width="420">
+Edit tasks inline, check them off, reorder them, or import a Markdown checklist.
+Pin a task to keep it in view while you work.
 
-<img src="docs/media/tasks_with_timer.webp" alt="View and cycle through tasks while the focus timer runs" width="420">
+<img src="docs/media/task_management.webp" alt="Organize nested tasks and pin a task to the timer" width="420">
+
+### Stay with it
+
+Work in sessions sized to your routine. Choose a preset or custom focus duration,
+then move between focus sessions and short or long breaks. Session dots show your
+progress through the cycle; the next focus session waits for you to start it.
+
+<table>
+  <tr>
+    <td><img src="docs/media/time.webp" alt="Choose a focus duration and view the running timer" width="100%"></td>
+    <td><img src="docs/media/tasks_with_timer.webp" alt="View and cycle through tasks while the focus timer runs" width="100%"></td>
+  </tr>
+</table>
 
 <details>
 <summary>Details</summary>
 
-Choose a preset or custom focus duration, then alternate between focus sessions
-and short or long breaks. Pin a task to keep it visible above the timer, or cycle
-through tasks without leaving the timer view. Session dots track your cycle.
+Cycle through tasks without leaving the timer view. Enable a long break after a
+chosen number of focus sessions, or minimize timer settings while a focus session
+runs.
 </details>
 
-### Organize your work
+### Set distractions aside
 
-Break work into nested tasks, reorder them, and keep your current priority pinned.
-
-Edit tasks inline, import a Markdown checklist, and check off subtasks.
-
-<img src="docs/media/task_management.webp" alt="Organize nested tasks and pin a task to the timer" width="420">
-
-### Keep distractions for later
-
-Capture a thought without leaving your session, then turn it into a task when
-you are ready.
+When another thought or urge comes up, capture it and return to your work. The
+Parking lot keeps these items separate from your task list until you are ready
+to act on them.
 
 <img src="docs/media/parking_popup.webp" alt="Capture a distraction in the parking window while browsing" width="800">
-
-<img src="docs/media/promotion.webp" alt="Promote a parked distraction to the task list" width="420">
 
 <details>
 <summary>Details</summary>
 
 Capture items in the Parking tab or use the optional keyboard shortcut to open a
-small capture window. Promote parked items to your task list when you are ready
-to act on them.
+small capture window. Edit, delete, or promote parked items to your task list
+when you are ready.
+
+<img src="docs/media/promotion.webp" alt="Promote a parked distraction to the task list" width="420">
 </details>
 
-### Protect your focus
+### Get help returning to focus
 
-Set website rules that match your focus sessions, with exceptions and temporary
-access allowances.
+If certain sites pull you away, configure optional website rules to add friction
+or block access during focus. Shape the rules around your routine with exceptions
+and temporary access allowances.
 
 <img src="docs/media/website_blocking.webp" alt="Configure website blocking and see a distracting site blocked" width="800">
 
 <details>
 <summary>Details</summary>
 
-Configure soft and hard website block lists with site or path exceptions. Add
-break allowances, daily unlock times, or a required number of completed focus
-sessions. Blocking is optional; site access is requested for configured domains.
+Choose soft rules that let you pause and confirm before continuing, or hard rules
+that block access while a site is restricted. Add site or path exceptions, allow
+access during running breaks or after a daily unlock time, or require completed
+focus sessions first. Blocking is optional; site access is requested for
+configured domains.
 
 See [Website blocking](#website-blocking) for setup, exceptions, and access rules.
 </details>
 
-### Take a healthy break
+### Rest and reset
 
-Step away with an optional full-page break timer, editable suggestions, and
-quiet, normal, or loud end-of-break alerts. Your next focus session waits for you
-to start it.
+Breaks give you room to step away before returning to work. Enable an optional
+full-page break timer, choose which suggestions to see, and set a quiet, normal,
+or loud end-of-break alert. Your next focus session waits for you to start it.
 
 <img src="docs/media/healthy_break.webp" alt="Take a healthy break with a full-page timer and break suggestions" width="800">
 
-### See where your time went
+### Reflect on where your time went
 
-Review your work history by day and task, with personal and delegated time kept
-separate.
+Activity tracking gives you a rough view of time spent by day and task. Review
+your work history, including personal work, review, and tasks delegated to someone
+else or an AI. Delegated time stays separate from your personal totals.
 
 <img src="docs/media/activities.webp" alt="Review the activity timeline and time spent on tasks" width="420">
 
 <details>
 <summary>Details</summary>
 
-Track personal work, delegate tasks to someone else or an AI, and record review
-time. Activity shows a dated timeline and task totals, with Markdown export and
-controls to correct completed records. Delegated time stays separate from your
-personal focus totals.
+Activity shows a dated timeline and task totals, with Markdown export and controls
+to correct completed records. Personal totals include work and review; delegated
+time is tracked separately and may overlap.
 </details>
 
-### Make it yours
+### Make the routine yours
 
-Follow your system theme or choose light or dark, minimize timer settings while
-focusing, and configure task and parking behavior. Tasks, activity, and settings
-stay in local extension storage. Focus Flow can also open in a detached window.
+Choose a light or dark theme, configure timer, task, and parking behavior, and
+open Focus Flow in a detached window. Tasks, activity, and settings stay in local
+extension storage.
 
 <img src="docs/media/settings.png" alt="Customize Focus Flow settings and appearance" width="420">
 
-### Back up and restore your data
-
-Save a portable backup of your Focus Flow data and restore it when needed.
+You can also back up and restore your data. Download a portable JSON backup of
+your tasks, activity, timer, blocking, and other settings, then restore it later
+or in another browser. Focus Flow validates a backup before replacing data, and
+restoring pauses the timer. Backups contain personal data, so store them
+privately. See [Backup and restore](#backup-and-restore) for details.
 
 <img src="docs/media/backup_restore.webp" alt="Download a Focus Flow backup, preview it, and restore it" width="800">
-
-<details>
-<summary>Details</summary>
-
-Download a JSON backup of your tasks, activity, timer, blocking, and other
-settings, then restore it later or in another browser. Focus Flow validates a
-backup before replacing data, and restoring pauses the timer. Backups contain
-personal data, so store them privately. See [Backup and restore](#backup-and-restore)
-for what is included and how validation works.
-</details>
 
 ## How to use
 
