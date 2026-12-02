@@ -2,7 +2,7 @@
 
 A monorepo for building small, independently installable browser extensions —
 and a personal playground for practising AI-assisted software development.
-Chrome is the primary target; Focus Flow also ships for Firefox.
+Chrome is the primary target, and the goal of each extension is to be compatible across both Chrome and Firefox.
 
 ---
 
@@ -14,7 +14,7 @@ BrowserBits/
 │   ├── attention-guard/  # Scheduled and Deep Work website blocking
 │   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
 │   ├── playground/       # Proof-of-concept extension (popup + background + scripting)
-│   └── toolbox/          # Work in progress for browser utilities.
+│   └── toolbox/          # Work in progress for browser utilities (on another branch)
 ├── packages/
 │   ├── blocker-dnr/      # declarativeNetRequest adapter for blocker-core
 │   ├── blocker-core/     # Browser-independent blocking policy engine
@@ -27,6 +27,10 @@ BrowserBits/
 
 - **`apps/`** — each subdirectory is an independent browser extension. Build and
   install them separately.
+  - **Attention Guard:** [Source](apps/attention-guard/src/)
+  - **Focus Flow:** [Source](apps/focus-flow/src/) · [Firefox listing (under review)](https://addons.mozilla.org/en-US/firefox/addon/browserbits-focus-flow/)
+  - **Playground:** [Source](apps/playground/src/)
+  - **Toolbox:** Work in progress on another branch.
 - **`packages/`** — shared TypeScript libraries. No build step; Vite in each app
   compiles them directly from source.
 
@@ -104,21 +108,6 @@ Load that `dist/` directory as an unpacked extension. Attention Guard requests
 access only to domains the user saves, then enforces always-on, scheduled, or
 Deep Work-only rules. See `apps/attention-guard/README.md` for its permission
 rationale and architecture.
-
----
-
-## BrowserBits Toolbox
-
-Work in progress. The Toolbox is a Chrome extension with a popup and side panel for copying the
-current page URL or a Markdown link. The intent is to expand the browser with useful tools users can enable
-and shortcut/configure.
-
-Its generated manifest requires Chrome 127+
-and uses `activeTab`, `storage`, and `sidePanel` permissions.
-
-The current checkout does not include the Toolbox source or package metadata, so
-it cannot be built from this repository yet. The existing local `dist/` output is
-ignored by Git and is not part of the repository.
 
 ---
 

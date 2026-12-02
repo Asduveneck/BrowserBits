@@ -10,13 +10,9 @@ for Chrome 116+ and Firefox 153+.
 
 ## Install
 
-Store links will be added here when available. To try a local build now, follow
+[Install Focus Flow for Firefox (under review)](https://addons.mozilla.org/en-US/firefox/addon/browserbits-focus-flow/).
+The Chrome Web Store listing is not available yet. To try a local build, follow
 [Development and manual installation](#development-and-manual-installation).
-
-<!-- Store listing placeholders:
-Firefox: TODO-AMO-LINK
-Chrome: TODO-CWS-LINK
--->
 
 [Explore features](#features) · [Privacy](#privacy) · [Browser support](#browser-support)
 
