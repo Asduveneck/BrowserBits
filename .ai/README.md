@@ -23,11 +23,14 @@ procedures you pull out when you need them.
 
 ## Skills
 
-| File                             | When to use                                                             |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `skills/new-extension.md`        | Starting a new Chrome extension in `apps/`                              |
-| `skills/review-manifest.md`      | Auditing a `manifest.config.ts` for correctness and minimal permissions |
-| `skills/validate-before-done.md` | Final checklist before declaring a task complete                        |
+| File                             | When to use                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `skills/agent-swarm.md`          | Practicing multi-agent development on an explicitly requested feature          |
+| `skills/adversarial-review.md`   | Read-only, evidence-based review of a change or integrated feature             |
+| `skills/feature-builder-spec.md` | Explicitly invoked to plan substantial work or prepare an optional swarm brief |
+| `skills/new-extension.md`        | Starting a new Chrome extension in `apps/`                                     |
+| `skills/review-manifest.md`      | Auditing a `manifest.config.ts` for correctness and minimal permissions        |
+| `skills/validate-before-done.md` | Final checklist before declaring a task complete                               |
 
 ---
 

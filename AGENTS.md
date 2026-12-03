@@ -29,7 +29,8 @@ BrowserBits/
 ├── apps/               # Independently installable Chrome extensions
 │   ├── attention-guard/ # Configurable attention-management and blocking extension
 │   ├── focus-flow/     # Focus timer, task manager, and session-aware blocking
-│   └── playground/     # Proof-of-concept extension (popup + background + scripting)
+│   ├── playground/     # Proof-of-concept extension (popup + background + scripting)
+│   └── toolbox/        # Browser tools extension
 ├── packages/           # Shared libraries consumed by apps
 │   ├── blocker-dnr/    # declarativeNetRequest adapter for blocker-core rule templates
 │   ├── blocker-core/   # Browser-independent URL blocking policy engine
