@@ -132,17 +132,41 @@ extraction mode can provide that alternative.
   mutations rather than allowing stale geometry. Clearly say “Select the visible
   area; scroll before starting.” No automatic scrolling.
 - Scan at most 5,000 anchors per attempt in document order. If more exist, show
-  “Checking the first 5,000 links only” in page and panel feedback. Cap serialized
-  labels at 500 characters and URLs at 8,192 characters; skip overlong URLs and
-  report the skip count. This bounds storage and preview costs; never claim a
-  truncated collection is complete.
+  “Checking the first 5,000 links only” in page and panel feedback. Keep at most
+  1,000 unique links per collection; stop collecting at that cap and report it.
+  Truncate serialized labels to 300 characters. Skip URLs longer than 2,048
+  characters and report the skip count. The worker rejects any collection whose
+  serialized session record exceeds 2 MB before writing it, keeping the previous
+  collection. `chrome.storage.session` has a 10 MB quota shared by every window
+  record, so per-item caps alone are not enough (5,000 × 8 KB URLs would be about
+  40 MB). These bounds limit storage and preview costs; never claim a truncated
+  collection is complete.
 
 Cache eligible rectangles at arming. Observe page DOM changes, excluding the
 picker's own shadow UI; cancel on content/attribute mutations that could change
 links or geometry. Revalidate hrefs and geometry at release before committing.
 Continuously animated pages may therefore require retry; surface that limitation
-instead of silently returning misleading matches. Test this conservative policy
-against ordinary search/results pages before expanding it.
+instead of silently returning misleading matches.
+
+**Feasibility spikes (before implementation).** Each is time-boxed throwaway code;
+record results here and revise this contract before the build starts:
+
+1. **Mutation policy.** Measure how often cancel-on-mutation fires on GitHub,
+   a news site, a search results page, and a React single-page app. If it
+   cancels ordinary use, switch to revalidating hrefs and geometry at release
+   and cancel only when the released result differs from the highlighted one.
+2. **Focus handoff.** Confirm that popup close and side-panel open do not fire
+   the page `blur`/`visibilitychange` events that would cancel a just-armed
+   picker. Arm focus-loss cancellation only after the first pointer-down if they do.
+3. **Injected code sharing.** Check whether CRXJS beta.26 emits a bundled file
+   that `chrome.scripting.executeScript({ files })` can load. If it does, the
+   injected picker imports the tested geometry module; if not, keep a
+   self-contained copy and accept that unit tests cover the duplicate.
+4. **Storage budget.** Confirm the worker rejects records over 2 MB and that a
+   failed write leaves the previous collection intact.
+
+Also accept only trusted pointer and key events (`event.isTrusted`) so page
+scripts cannot drive the picker with synthetic input.
 
 ## Implementation boundaries
 

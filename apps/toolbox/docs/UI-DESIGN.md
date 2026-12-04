@@ -5,14 +5,29 @@ contract below takes precedence over the future design proposals in this documen
 The extraction, context-menu, options-page, registry, and bulk-action sections
 remain ideas for later; they are not scaffolding requirements or shipped features.
 
+**Precedence.** Sequencing, scope, and tool status come from
+[specs/toolbox-roadmap.md](specs/toolbox-roadmap.md) and
+[specs/toolbox-wave-1-lanes.md](specs/toolbox-wave-1-lanes.md). Where this
+document disagrees with them, they win. This document remains the source for
+visual, accessibility, and interaction rules. Sections marked **Superseded**
+are kept as design history, not instructions. This document's former
+“Phase 1–4” are now **Design stages A–D**, so they do not collide with the
+roadmap's phases.
+
 ## Current surface contract
 
 - **Popup:** a 340px quick-action launcher with a compact page title, Copy URL,
   Copy Markdown, Copy clean URL, copy confirmation/error feedback, and Open workspace.
   Keep it to one-click actions. No utility dropdown, format radios, cleanup
-  toggles, full URL details, search, or output preview.
-- **Side panel:** the persistent workspace. Keep the utility dropdown, full page
-  details, format choices, tracking cleanup, and exact output preview here.
+  toggles, full URL details, search, or output preview. The only planned
+  addition is one **Select links** row, which launches the drag picker
+  ([DRAG-LINKS-MVP.md](DRAG-LINKS-MVP.md), roadmap Wave 1b).
+- **Side panel:** the persistent workspace. Keep full page details, format
+  choices, tracking cleanup, and exact output preview here. Roadmap Wave 0
+  replaces the utility dropdown with grouped navigation: tabs for non-empty
+  palette groups (Capture, Transform, Navigate, …), then the tools in the
+  selected group. Tool views stay mounted while hidden, so switching never
+  discards their state.
   Current URL tools follow the active tab; any future extracted result list must
   retain explicit source attribution rather than silently changing with tabs.
 - **Appearance:** the gear in either surface exposes Day / Night / System.
@@ -22,7 +37,8 @@ remain ideas for later; they are not scaffolding requirements or shipped feature
   known tracking parameters. Panel selections never change popup action semantics.
 - **Keep it small:** add tools only with working functionality. No registry,
   search, usage ranking, options page, framework, or new package for three buttons.
-  Add those only when a concrete feature makes them useful.
+  Add those only when a concrete feature makes them useful. The panel's tool list
+  is one hand-written static array (`src/sidepanel/tools.ts`), not a registry.
 
 The popup closes only when opening the workspace; copy feedback stays visible so
 failures can be retried. Unavailable pages disable copy actions but still allow
@@ -35,6 +51,7 @@ There is no nested `AGENTS.md` under Toolbox; the root instructions apply.
 
 - `src/popup/App.tsx` orchestrates both surfaces; `QuickActions.tsx` renders the
   compact popup. The side panel keeps format and tracking choices while open.
+  Roadmap Wave 0 splits the panel into its own `src/sidepanel/` entry.
 - `lib/pageLink.ts` provides title normalization and Markdown formatting;
   `lib/tracking.ts` conservatively removes known tracking parameters while
   preserving other query bytes, ordering, duplicates, and fragments.
@@ -55,6 +72,10 @@ There is no nested `AGENTS.md` under Toolbox; the root instructions apply.
   justify a dependency. No UI framework, router, or state library is needed.
 
 ## Surfaces and component hierarchy
+
+**Partly superseded.** The popup has no `ToolSearch` or tool list, and there is
+no `OptionsApp`; see the current surface contract. The side-panel and
+`LinkWorkspace` structure remains a reference for later link tools.
 
 Each HTML entry mounts its own React root. Shared components live inside Toolbox;
 Chrome orchestration stays outside reusable presentation components.
@@ -111,6 +132,10 @@ review belongs in the side panel, never a second workspace inside the popup.
 
 ### Context menu: a short contextual group
 
+**Superseded.** Context-menu actions belong to the roadmap's Automate group
+(Later). They would add `contextMenus`, `offscreen`, and `clipboardWrite`; do
+not build them until the roadmap schedules them.
+
 Use one Toolbox parent with stable action IDs, registered idempotently on install
 or update. Avoid one item for every copy variant:
 
@@ -166,6 +191,10 @@ Opening uses `chrome.windows.create({ url: selectedUrls })`; bookmarking uses
 
 ### Options: capability defaults
 
+**Superseded.** There is no options page. Appearance stays behind the gear, and
+Wave 1 tools write no storage. Revisit persisted defaults only when a scheduled
+tool needs them; the validation and write-merging rules below still apply then.
+
 Persist a validated, versioned settings record in `chrome.storage.local`:
 
 - Appearance: a labeled Theme select with System (default), Light, and Dark,
@@ -208,8 +237,9 @@ Follow the behavior of Focus Flow's `lib/theme.ts`, `initTheme.ts`, and
 - Verify first paint, persistence after reopening, live synchronization, OS
   changes in System mode, and explicit overrides in both OS appearances.
 
-Phase 2 demonstrates all three modes with local mock settings; Phase 3 adds
-Chrome persistence, synchronization, and the initial-paint cache. Keep the theme
+Design stage B demonstrated all three modes; stage C added Chrome persistence,
+synchronization, and the initial-paint cache. All of this is implemented in
+`src/popup/useTheme.ts`. Keep the theme
 implementation local to Toolbox until shared use justifies extracting it.
 
 ### Reference styling
@@ -241,7 +271,7 @@ buttons, colored cards, dashboard tiles, and nested boxes around every link.
 The screenshot's outer rounded border suits the options container; extension
 popup/panel edges already provide a boundary, so avoid wasting narrow-panel
 space on another large inset frame. Scale screenshot spacing to extension width
-rather than copying its display size. Mock/demo captions appear only in Phase 2
+rather than copying its display size. Mock/demo captions appear only in design-stage B
 fixtures and disappear when the corresponding behavior becomes real.
 
 Use local CSS tokens for background, surface, text, muted text, border, focus,
@@ -267,30 +297,30 @@ actions; failed refresh retains previous results labeled as previous results.
 Keep existing files until a concrete phase needs to extend or move them. This is
 a map of responsibilities, not a requirement to scaffold empty files.
 
+This tree matches the roadmap's Wave 0 and Wave 1 ownership. The earlier
+`options/`, `offscreen/`, `background/contextMenus.ts`, and
+`tools/{registry.ts,types.ts}` entries are superseded.
+
 ```text
 apps/toolbox/
   docs/UI-DESIGN.md
   manifest.config.ts                  # retain CRXJS; add entries as used
   vite.config.ts
   src/
-    popup/{index.html,main.tsx,App.tsx,popup.css}
-    sidepanel/{index.html,main.tsx,App.tsx}
-    options/{index.html,main.tsx,App.tsx}
-    background/{index.ts,contextMenus.ts}
-    offscreen/{index.html,clipboard.ts} # direct context-menu copies only
-    tools/{registry.ts,types.ts}        # pure metadata and action IDs
-    tools/url/{UrlSettingsSection.tsx}
-    tools/links/{LinkWorkspace.tsx,LinkSettingsSection.tsx}
-    components/                        # local controls, states, dialog, headers
+    popup/{index.html,main.tsx,App.tsx,QuickActions.tsx}
+    sidepanel/{index.html,main.tsx,PanelApp.tsx,tools.ts} # tools.ts: static tool list
+    background/index.ts
+    tools/<id>/{<Name>Tool.tsx,<id>.css} # one folder per tool, e.g. json, links
+    components/                        # InputArea, OutputPreview, CopyButton,
+                                       # StatusMessage, dialog
     styles/{tokens.css,controls.css}
-    lib/                               # existing URL logic plus pure link logic
-    dom/extractLinks.ts                 # self-contained injected function
-    platform/                          # Chrome settings, extraction, handoff,
-                                       # clipboard routing and bulk adapters
+    lib/                               # pure, unit-tested logic
+    dom/selectLinks.ts                  # self-contained injected picker
+    platform/                          # Chrome adapters: injection, tabs
 ```
 
 No app-to-app imports or new shared packages. Add HTML build entries only when
-used; verify CRXJS emits side-panel, options, and offscreen assets in production.
+used; verify CRXJS emits side-panel and injected assets in production.
 
 ## Registry and execution boundaries
 
@@ -310,6 +340,11 @@ Tools compose these boundaries rather than reimplementing them per surface.
 keep Toolbox-specific capabilities local, reuse existing shared packages where
 appropriate, and extract only when a concrete consumer justifies the boundary.
 
+**Superseded:** the next two paragraphs. The panel uses the static
+`src/sidepanel/tools.ts` list of `{ id, group, label, description, View }` and
+no action metadata, executor, or dispatcher. Reconsider only when the roadmap
+schedules surfaces that need shared actions, such as context menus.
+
 Use a static typed array with tool ID, name, description, local icon key,
 category, supported entry points, and actions. Each action declares its stable
 ID, label, entry points, execution target (extension document, worker/offscreen,
@@ -328,6 +363,14 @@ stay in `lib/`. DOM reads belong in `dom/`; Chrome calls in `platform/` and
 background entry points; React owns presentation and interaction state.
 
 ## Extraction contract and panel handoff
+
+**Status:** page, selected-text, and DOM-region modes are future roadmap items
+(“Extract all links” and the selection tools), each needing its own spec.
+Drag-select links ([DRAG-LINKS-MVP.md](DRAG-LINKS-MVP.md)) ships first and sets
+the shared limits: any collection stored in session storage follows its caps
+(1,000 links, 2,048-character URLs, 300-character labels, 2 MB per record),
+which replace the 5,000-occurrence cap below. Bookmark and new-window bulk
+actions are not scheduled.
 
 Expose distinct, clearly labeled scopes rather than one ambiguous “selection”:
 
@@ -388,20 +431,23 @@ checks after asynchronous work and invalidate results if source navigation makes
 their attribution unreliable. Browser selection timing is a required production
 integration check; `selectionText` cannot reconstruct lost DOM ranges.
 
-## Manifest and clipboard requirements by phase
+## Manifest and clipboard requirements
 
-These are planned permissions, not additions in Phase 1.
+Planned permissions, mapped to the roadmap. Only `activeTab`, `storage`, and
+`sidePanel` are in the manifest today.
 
-| Permission / entry                     | When needed                       | Justification                                             |
-| -------------------------------------- | --------------------------------- | --------------------------------------------------------- |
-| `activeTab` (existing)                 | Existing popup; later extraction  | Gesture-scoped page metadata and host access              |
-| `sidePanel`, `side_panel.default_path` | Phase 2 shell                     | Explicit workspace opening via `chrome.sidePanel.open`    |
-| `options_ui` with `open_in_tab: true`  | Phase 2 shell                     | Settings HTML entry; no permission required               |
-| `storage`                              | Phase 3 settings; Phase 4 handoff | `chrome.storage.local`, `session`, and change listeners   |
-| `contextMenus`                         | Phase 3                           | `chrome.contextMenus.create` and click handling           |
-| `offscreen`, `clipboardWrite`          | Phase 3 direct menu copy          | Clipboard execution without a focused extension document  |
-| `scripting`                            | Phase 4                           | Gesture-scoped DOM extraction via `executeScript`         |
-| Optional `bookmarks`                   | Phase 4 bookmark action           | Request on explicit confirmation, then `bookmarks.create` |
+| Permission / entry                     | When needed                         | Justification                                             |
+| -------------------------------------- | ----------------------------------- | --------------------------------------------------------- |
+| `activeTab` (existing)                 | Shipped                             | Gesture-scoped page metadata and host access              |
+| `sidePanel`, `side_panel.default_path` | Shipped                             | Explicit workspace opening via `chrome.sidePanel.open`    |
+| `storage` (existing)                   | Shipped; session handoff in Wave 1b | `chrome.storage.local`, `session`, and change listeners   |
+| `scripting`                            | Wave 1b (drag-select links)         | Gesture-scoped DOM access via `executeScript`             |
+| Optional `bookmarks`                   | Not scheduled                       | Request on explicit confirmation, then `bookmarks.create` |
+| `contextMenus`                         | Not scheduled (Automate, later)     | `chrome.contextMenus.create` and click handling           |
+| `offscreen`, `clipboardWrite`          | Not scheduled (context-menu copy)   | Clipboard execution without a focused extension document  |
+| `options_ui`                           | Superseded                          | No options page                                           |
+
+The rest of this section applies when context-menu copy is scheduled.
 
 Popup/panel copies continue using `navigator.clipboard.writeText` on direct button
 gestures. A service worker cannot use DOM clipboard APIs. Direct context-menu
@@ -426,34 +472,28 @@ Chrome references checked during design:
 [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab),
 [offscreen documents and clipboard sample](https://developer.chrome.com/docs/extensions/reference/api/offscreen).
 
-## Incremental acceptance plan
+## Design stages (history)
 
-1. **Phase 1 (this change):** architecture document only. Existing app behavior and
-   permissions remain unchanged. No version bump or release heading.
-2. **Phase 2:** three production HTML surfaces, local tokens/primitives and static
-   registry; realistic, explicitly labeled link fixtures confined to the new
-   workspace. Keep existing live popup copy actions working. Mock bulk actions
-   cannot affect the browser. Verify narrow layouts, keyboard navigation, light
-   and dark themes, and generated manifest/asset paths.
-3. **Phase 3:** persistent validated defaults, title + URL, fragment option, direct
-   context-menu copies and clipboard routing. Extend URL tests for encoding,
-   duplicates, fragments, tracking variants, missing titles, Markdown escaping,
-   and clipboard/settings failures. Verify direct menu copy on ordinary pages
-   and clipboard failure feedback with a production build.
-4. **Phase 4:** real page/selection extraction, session handoff, filter/selection,
-   explicit selected-text and DOM-region modes, confirmations and optional
-   bookmarks. Unit-test default deduplication, preserved occurrences/order, filters,
-   hidden selections, serializers, request races, and partial bulk failures.
-   Use a small DOM test environment only when needed to test range intersections:
-   partial anchor text, boundary touches, adjacent links, empty and multiple
-   ranges, image-only links inside a chosen region, chosen anchor elements,
-   picker cancellation/cleanup, relative URLs, and excluded schemes. Verify
-   result retention across All / Selected and workspace tabs, plus exact tab
-   counts in opening confirmations. Do not unit-test Chrome loading.
+Execution now follows the roadmap's waves; these stages record how this design
+was staged and what remains reusable.
 
-For implementation phases, run root typecheck, lint, format check and Vitest;
+1. **Stage A:** architecture document only. Done.
+2. **Stage B:** production side panel, local tokens, and appearance modes. Done
+   for popup and panel; the options page and registry are superseded.
+3. **Stage C:** persistent appearance preference. Done. Persisted URL defaults,
+   the fragment option, context-menu copies, and clipboard routing are not
+   scheduled; Title + URL moves to roadmap Wave 0.
+4. **Stage D:** page, selection, and DOM-region extraction with filters,
+   confirmations, and optional bookmarks. Replaced by drag-select links (Wave
+   1b) followed by separately specified link tools. Its test list remains a
+   useful checklist for those tools: default deduplication, preserved
+   occurrences and order, filters, hidden selections, serializers, request
+   races, partial bulk failures, range intersections, picker cleanup, relative
+   URLs, excluded schemes, and exact tab counts in confirmations. Do not
+   unit-test Chrome loading.
+
+For implementation work, run root typecheck, lint, format check and Vitest;
 build Toolbox and inspect its generated MV3 manifest. Manually load the production
 build in Chrome and verify all surfaces, worker restart, cold/already-open panel
 handoff, selection retention, restricted pages, navigation, optional permission
-denial, bulk cancellation, and partial failure reporting. Phase 1 does not claim
-that future UI or integration behavior has been implemented or verified.
+denial, bulk cancellation, and partial failure reporting.
