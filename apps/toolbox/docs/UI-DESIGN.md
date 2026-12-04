@@ -23,11 +23,10 @@ roadmap's phases.
   addition is one **Select links** row, which launches the drag picker
   ([DRAG-LINKS-MVP.md](DRAG-LINKS-MVP.md), roadmap Wave 1b).
 - **Side panel:** the persistent workspace. Keep full page details, format
-  choices, tracking cleanup, and exact output preview here. Roadmap Wave 0
-  replaces the utility dropdown with grouped navigation: tabs for non-empty
-  palette groups (Capture, Transform, Navigate, …), then the tools in the
-  selected group. Tool views stay mounted while hidden, so switching never
-  discards their state.
+  choices, tracking cleanup, and exact output preview here. Navigation is
+  grouped: tabs for non-empty palette groups (Capture, Transform, Navigate, …),
+  then the tools in the selected group. Tool views stay mounted while hidden,
+  so switching tools or opening settings never discards their state.
   Current URL tools follow the active tab; any future extracted result list must
   retain explicit source attribution rather than silently changing with tabs.
 - **Appearance:** the gear in either surface exposes Day / Night / System.
@@ -49,9 +48,16 @@ settings and workspace access.
 Toolbox already exists. Extend it rather than creating another extension.
 There is no nested `AGENTS.md` under Toolbox; the root instructions apply.
 
-- `src/popup/App.tsx` orchestrates both surfaces; `QuickActions.tsx` renders the
-  compact popup. The side panel keeps format and tracking choices while open.
-  Roadmap Wave 0 splits the panel into its own `src/sidepanel/` entry.
+- Each surface has its own entry. `src/popup/App.tsx` and `QuickActions.tsx`
+  render the compact popup; `src/sidepanel/PanelApp.tsx` renders the palette
+  from the static list in `src/sidepanel/tools.ts`. Tools live in
+  `src/tools/<id>/` and keep their own choices while the panel is open.
+- `src/components/` holds UI shared by both surfaces and the tools: header,
+  appearance settings, the theme and current-page hooks, the page card, and
+  the Wave 1 building blocks (`InputArea`, `OutputPreview`, `CopyButton`,
+  `StatusMessage`). Styles are `src/styles/tokens.css` (theme custom
+  properties) and `src/styles/controls.css` (shared controls), plus one CSS
+  file per surface and per tool.
 - `lib/pageLink.ts` provides title normalization and Markdown formatting;
   `lib/tracking.ts` conservatively removes known tracking parameters while
   preserving other query bytes, ordering, duplicates, and fragments.
@@ -239,7 +245,7 @@ Follow the behavior of Focus Flow's `lib/theme.ts`, `initTheme.ts`, and
 
 Design stage B demonstrated all three modes; stage C added Chrome persistence,
 synchronization, and the initial-paint cache. All of this is implemented in
-`src/popup/useTheme.ts`. Keep the theme
+`src/components/useTheme.ts`. Keep the theme
 implementation local to Toolbox until shared use justifies extracting it.
 
 ### Reference styling
@@ -307,12 +313,12 @@ apps/toolbox/
   manifest.config.ts                  # retain CRXJS; add entries as used
   vite.config.ts
   src/
-    popup/{index.html,main.tsx,App.tsx,QuickActions.tsx}
-    sidepanel/{index.html,main.tsx,PanelApp.tsx,tools.ts} # tools.ts: static tool list
+    popup/{index.html,main.tsx,App.tsx,QuickActions.tsx,popup.css}
+    sidepanel/{index.html,main.tsx,PanelApp.tsx,tools.ts,panel.css} # tools.ts: static list
     background/index.ts
     tools/<id>/{<Name>Tool.tsx,<id>.css} # one folder per tool, e.g. json, links
     components/                        # InputArea, OutputPreview, CopyButton,
-                                       # StatusMessage, dialog
+                                       # StatusMessage, header, settings, hooks
     styles/{tokens.css,controls.css}
     lib/                               # pure, unit-tested logic
     dom/selectLinks.ts                  # self-contained injected picker

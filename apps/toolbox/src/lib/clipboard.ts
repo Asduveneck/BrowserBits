@@ -1,14 +1,9 @@
-import { formatMarkdownLink, type CurrentPage } from './pageLink'
-
-import { removeTrackingParameters } from './tracking'
-
-export type CopyFormat = 'url' | 'markdown'
+import { formatPage, type CopyFormat, type CurrentPage } from './pageLink'
 
 export async function copyPage(
   page: CurrentPage,
   format: CopyFormat,
   removeTracking = false,
 ): Promise<void> {
-  const link = removeTracking ? { ...page, url: removeTrackingParameters(page.url) } : page
-  await navigator.clipboard.writeText(format === 'url' ? link.url : formatMarkdownLink(link))
+  await navigator.clipboard.writeText(formatPage(page, format, removeTracking))
 }

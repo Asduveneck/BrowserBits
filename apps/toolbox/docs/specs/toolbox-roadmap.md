@@ -199,16 +199,16 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
 - [x] Fix Markdown escaping: escape `\`, `<`, and `>` in labels; use `<…>`
       destinations for URLs with unbalanced parentheses or spaces
       (`lib/pageLink.ts`, with tests).
-- [ ] Give the side panel its own entry: `src/sidepanel/main.tsx` and
+- [x] Give the side panel its own entry: `src/sidepanel/main.tsx` and
       `src/sidepanel/PanelApp.tsx`. The popup keeps `src/popup/App.tsx` with its
       current behavior and nothing panel-specific.
-- [ ] Add grouped palette navigation in `src/sidepanel/tools.ts`: a static,
+- [x] Add grouped palette navigation in `src/sidepanel/tools.ts`: a static,
       hand-written array of `{ id, group, label, description, View }`. Show
       group tabs for non-empty groups, then the tools in the selected group.
       Every tool view stays mounted and is hidden with the `hidden` attribute
       when inactive, so switching never discards its state. No search or
       dynamic discovery.
-- [ ] Add shared components in `src/components/`, which only the lead edits:
+- [x] Add shared components in `src/components/`, which only the lead edits:
   - `InputArea({ label, value, onChange })` enforces the 1,000,000-character
     input cap and shows the rejection message.
   - `OutputPreview({ label, value })` shows exact output as text, never HTML.
@@ -217,12 +217,12 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
     retryable.
   - `StatusMessage({ tone, children })` uses `role="status"`, or `role="alert"`
     for errors.
-- [ ] Split styles into `src/styles/tokens.css` and `src/styles/controls.css`.
+- [x] Split styles into `src/styles/tokens.css` and `src/styles/controls.css`.
       Tool-specific CSS lives in `src/tools/<id>/<id>.css`.
-- [ ] Move the existing tools into `src/tools/copy-page/` and
+- [x] Move the existing tools into `src/tools/copy-page/` and
       `src/tools/clean-url/` as reference examples for the lanes. Add a
       **Title + URL** format to Copy page link (normalized title, newline, URL).
-- [ ] Confirm the Wave 1 conventions in the lane file: no storage writes, no new
+- [x] Confirm the Wave 1 conventions in the lane file: no storage writes, no new
       dependencies, no edits outside owned paths.
 - [ ] Validate: `pnpm typecheck`, `pnpm lint`, `pnpm test`,
       `pnpm format:check`, `pnpm --filter toolbox build`; inspect
@@ -247,8 +247,9 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
 
 - [ ] Every lane runs from its own worktree on the committed Wave 0 base.
 - [ ] No lane edits `src/sidepanel/**`, `src/popup/**`, `src/components/**`,
-      `src/styles/**`, `manifest.config.ts`, `package.json`, `pnpm-lock.yaml`,
-      root config, or another lane's paths. Interface problems go to the lead.
+      `src/styles/**`, the reference tools, existing `src/lib/` files,
+      `manifest.config.ts`, `package.json`, `pnpm-lock.yaml`, root config, or
+      another lane's paths. Interface problems go to the lead.
 
 ### Wave 1b: drag-select links (single agent, after spikes)
 

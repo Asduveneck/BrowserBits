@@ -4,7 +4,9 @@ Copy the current page URL or a Markdown link in a compact popup or persistent si
 The popup is a lightweight launcher: **Copy URL**, **Copy Markdown**, and
 **Copy clean URL** act immediately. **Open workspace** opens the side panel for
 format choices, tracking cleanup, full page details, and an exact copy preview.
-Choose **Copy page link** or **Clean URL** from the side panel’s utility dropdown.
+The side panel groups its tools: pick a group tab (**Capture**, **Transform**),
+then a tool such as **Copy page link** or **Clean URL**. Switching keeps each
+tool's choices.
 The header
 settings button offers **Day**, **Night**, and **System** appearance; the choice
 is saved and synchronized between Toolbox windows. System follows the device theme.
@@ -13,8 +15,10 @@ Run `pnpm --filter toolbox build` from the repository root, then load
 `apps/toolbox/dist/` in Chrome via chrome://extensions → Developer mode →
 Load unpacked. Open an HTTP(S) page and click the Toolbox toolbar action.
 
-The React popup and side panel share URL/clipboard operations and appearance styling,
-with a compact launcher in the popup and detailed controls in the panel. They
+The popup (`src/popup/`) and side panel (`src/sidepanel/`) are separate React
+entries that share URL/clipboard operations, components (`src/components/`), and
+styles (`src/styles/`), with a compact launcher in the popup and detailed
+controls in the panel. Each panel tool lives in `src/tools/<id>/`. They
 follow Playground's Vite/CRXJS build structure. A small background service worker opens the popup for the named keyboard
 command. There is no content script.
 
@@ -36,7 +40,8 @@ separate named command that opens the same popup.
 
 ## Copy options
 
-In the side panel, **Copy page link** offers URL-only and Markdown formats, with an optional
+In the side panel, **Copy page link** offers URL-only, Markdown, and **Title + URL**
+(normalized title, a newline, then the URL) formats, with an optional
 **Remove tracking parameters** checkbox (off by default). **Clean URL** always
 applies cleanup. A preview shows the exact output before copying. Format and
 cleanup choices apply while the surface is open; appearance is persisted.
@@ -66,7 +71,7 @@ Formatting, active-tab mapping, and clipboard adapters are tested with the root
 Vitest suite. Browser loading and clipboard integration should also be checked
 with the production build in Chrome.
 
-Additional formats and collecting page links are deferred.
+Collecting page links is planned; see the roadmap in `docs/specs/`.
 
 See [UI-DESIGN.md](docs/UI-DESIGN.md) for the current surface contract and
 separately identified future ideas. Keep new review controls in the side panel;

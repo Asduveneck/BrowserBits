@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { formatMarkdownLink } from './pageLink'
+import { formatMarkdownLink, formatPage } from './pageLink'
+
+describe('formatPage', () => {
+  const page = { title: ' Docs\n [draft] ', url: 'https://example.com/a?utm_source=x&b=1#c' }
+  it.each([
+    ['url', false, 'https://example.com/a?utm_source=x&b=1#c'],
+    ['markdown', false, '[Docs \\[draft\\]](https://example.com/a?utm_source=x&b=1#c)'],
+    ['title-url', false, 'Docs [draft]\nhttps://example.com/a?utm_source=x&b=1#c'],
+    ['url', true, 'https://example.com/a?b=1#c'],
+    ['title-url', true, 'Docs [draft]\nhttps://example.com/a?b=1#c'],
+  ] as const)('formats %s (tracking removed: %s)', (format, clean, expected) => {
+    expect(formatPage(page, format, clean)).toBe(expected)
+  })
+  it('falls back to the hostname for a blank title in Title + URL', () => {
+    expect(formatPage({ title: ' ', url: 'https://example.com/x' }, 'title-url')).toBe(
+      'example.com\nhttps://example.com/x',
+    )
+  })
+})
 
 describe('formatMarkdownLink', () => {
   const url = 'https://example.com/docs?utm_source=test&x=1#section'

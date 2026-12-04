@@ -1,6 +1,18 @@
+import { removeTrackingParameters } from './tracking'
+
 export type CurrentPage = {
   title: string
   url: string
+}
+
+export type CopyFormat = 'url' | 'markdown' | 'title-url'
+
+// The exact text a copy action writes for a page in the given format.
+export function formatPage(page: CurrentPage, format: CopyFormat, removeTracking = false): string {
+  const link = removeTracking ? { ...page, url: removeTrackingParameters(page.url) } : page
+  if (format === 'markdown') return formatMarkdownLink(link)
+  if (format === 'title-url') return `${pageTitle(link)}\n${link.url}`
+  return link.url
 }
 
 export function pageTitle(page: CurrentPage): string {

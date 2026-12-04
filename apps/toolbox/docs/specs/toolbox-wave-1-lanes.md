@@ -14,14 +14,29 @@ editing this file.
 ## Shared contract (from Wave 0)
 
 - A tool is `src/tools/<id>/<Name>Tool.tsx` exporting a named component with no
-  props. The lead adds it to `src/sidepanel/tools.ts` during integration.
+  props. The lead adds it to `src/sidepanel/tools.ts` during integration. The
+  panel renders the tool's heading and description from that entry, so the
+  component renders only its controls and output.
 - Use the shared components; do not copy or restyle them:
   `InputArea` (enforces the 1,000,000-character cap), `OutputPreview`,
-  `CopyButton`, `StatusMessage`, all from `src/components/`.
+  `CopyButton`, `StatusMessage`, all from `src/components/`:
+  - `InputArea({ label, value, onChange })`: a labeled textarea; `onChange`
+    receives the new string. It checks only what the user types or pastes: a
+    tool that sets its input in code (such as a Swap button) must check the
+    new value with `inputLengthError` from `src/lib/inputLimit.ts` first.
+  - `OutputPreview({ label, value })`: exact text, whitespace preserved.
+  - `CopyButton({ text, label, disabled? })`: a full-width primary button with
+    its own success and failure feedback.
+  - `StatusMessage({ tone, children })`: `tone` is `'info'`, `'success'`, or
+    `'error'`; errors use `role="alert"`.
 - Testable logic lives in `src/lib/<module>.ts` with co-located
   `*.test.ts`. The Vitest environment is Node; do not add DOM test tooling.
-- Tool CSS lives in `src/tools/<id>/<id>.css` and uses only tokens from
-  `src/styles/tokens.css`. It must work in both themes at 320px width.
+- Tool CSS lives in `src/tools/<id>/<id>.css`, prefixes its classes with the
+  tool id, and takes every color from the custom properties in
+  `src/styles/tokens.css` (no literal colors). Spacing uses 4/8/12/16/24px
+  literals. It must work in both themes at 320px width. Shared controls
+  (headings, `fieldset`/`legend`, `.radio-row`, `.hint`, `.eyebrow`) are
+  already styled in `src/styles/controls.css`.
 - No storage writes, no new dependencies, no new permissions, no network.
 - Output renders as text, never HTML. Every copy or open action is an explicit
   button press; nothing happens on input alone.
@@ -38,8 +53,9 @@ contract" section of apps/toolbox/docs/specs/toolbox-wave-1-lanes.md. Use
 src/tools/clean-url/ as the reference example for a tool.
 
 Do not edit: src/sidepanel/**, src/popup/**, src/components/**, src/styles/**,
-src/background/**, manifest.config.ts, package.json, pnpm-lock.yaml, any root
-config, docs, or another lane's paths. If the shared contract does not fit your
+src/background/**, src/dom/**, src/tools/copy-page/**, src/tools/clean-url/**,
+existing src/lib/ files, manifest.config.ts, package.json, pnpm-lock.yaml, any
+root config, docs, or another lane's paths. Edit only the paths your lane owns. If the shared contract does not fit your
 tool, stop and report it to the lead instead of working around it.
 
 Do not register your tool in the panel; the lead does that during integration.

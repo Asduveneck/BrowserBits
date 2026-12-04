@@ -1,6 +1,5 @@
-import type { CopyFormat } from '../lib/clipboard'
-import { pageTitle, type CurrentPage } from '../lib/pageLink'
-import { Icon } from './Icon'
+import { Icon } from '../components/Icon'
+import { pageTitle, type CopyFormat, type CurrentPage } from '../lib/pageLink'
 
 export function QuickActions({
   page,
