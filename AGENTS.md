@@ -188,8 +188,8 @@ The playground demonstrates `chrome.scripting.executeScript` with `activeTab`:
 
 ## Browser portability
 
-Chrome is the primary target. Focus Flow (Firefox 153+) and Toolbox (Firefox
-140+) also ship for Firefox from the same code: each build writes `dist/` for
+Chrome is the primary target. Focus Flow (Firefox 153+) and Toolbox (desktop
+Firefox 140+) also ship for Firefox from the same code: each build writes `dist/` for
 Chrome and `dist-firefox/` for Firefox (see `apps/focus-flow/AGENTS.md` and
 `apps/toolbox/README.md`). To port another app, follow
 `.ai/skills/port-to-browser.md`. Do not build abstractions for hypothetical

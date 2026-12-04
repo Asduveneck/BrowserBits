@@ -31,7 +31,11 @@ than Chrome. Focus Flow and Toolbox were ported to Firefox this way; their
 
 2. **Choose the minimum version.** Pick the oldest version that supports every
    API and manifest key you use, and write the reason next to it in the script
-   (for example "data_collection_permissions needs 140").
+   (for example "data_collection_permissions needs 140"). For Firefox, also
+   decide on Android: AMO lists an add-on for Android only if the manifest has
+   `gecko_android`. Omit that key for a desktop-only port and say "desktop" in
+   the docs. Add it, with its own `strict_min_version`, only after testing
+   on Android.
 
 3. **Write `apps/<app>/scripts/<browser>-dist.mjs`** and run it from a
    `postbuild` script in `package.json`. Read the generated `dist/manifest.json`
@@ -51,8 +55,11 @@ than Chrome. Focus Flow and Toolbox were ported to Firefox this way; their
    - Inspect both `dist/manifest.json` and `dist-<browser>/manifest.json`. The
      Chrome manifest must not change because of the port.
    - Firefox: `pnpm dlx addons-linter apps/<app>/dist-firefox` must report no
-     errors. Explain each warning in your report; feature-checked APIs and
-     React's bundled `innerHTML` are expected.
+     errors. Trace each warning to the bundled code it names, then record the
+     accepted ones and why in the app README. Expected: feature-checked APIs,
+     React DOM's `innerHTML` helper (confirm the source has no
+     `dangerouslySetInnerHTML`), and, for a desktop-only port below Firefox
+     142, the Android data-collection minimum-version warning.
    - Load the build manually (Firefox: `about:debugging` → This Firefox → Load
      Temporary Add-on → `dist-firefox/manifest.json`) and check every surface,
      permission prompt, and keyboard command.

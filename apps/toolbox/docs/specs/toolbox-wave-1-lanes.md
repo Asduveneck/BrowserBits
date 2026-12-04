@@ -38,7 +38,7 @@ editing this file.
   (headings, `fieldset`/`legend`, `.radio-row`, `.hint`, `.eyebrow`) are
   already styled in `src/styles/controls.css`.
 - No storage writes, no new dependencies, no new permissions, no network.
-- Toolbox ships for Chrome and Firefox 140+ from one bundle. Any `chrome.*`
+- Toolbox ships for Chrome and desktop Firefox 140+ from one bundle. Any `chrome.*`
   call must exist in Firefox 140 (check MDN's compatibility table); if it does
   not, report it to the lead instead of adding a browser check. The build
   writes `dist-firefox/` too; it must succeed.

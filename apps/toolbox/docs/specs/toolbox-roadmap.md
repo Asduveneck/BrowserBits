@@ -45,10 +45,11 @@ changing the popup into a crowded settings panel.
   keep working unchanged.
 - **Clipboard:** Toolbox never reads the system clipboard. Any future history
   covers only values Toolbox wrote.
-- **Browsers:** Toolbox ships for Chrome (`dist/`) and Firefox 140+
+- **Browsers:** Toolbox ships for Chrome (`dist/`) and desktop Firefox 140+
   (`dist-firefox/`) from one bundle, following
   `.ai/skills/port-to-browser.md`. Every `chrome.*` call a tool makes must
-  exist in Firefox 140, or be feature-checked by the lead.
+  exist in desktop Firefox 140, or be feature-checked by the lead. Firefox for
+  Android is not a target (no sidebar).
 
 ## User flows
 

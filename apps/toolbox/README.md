@@ -20,7 +20,9 @@ the Toolbox toolbar action.
 
 ## Firefox
 
-Toolbox supports Firefox 140 and later from the same bundle.
+Toolbox supports **desktop** Firefox 140 and later from the same bundle.
+Firefox for Android is not supported: Android has no sidebar, and the manifest
+omits `gecko_android`, so addons.mozilla.org lists Toolbox for desktop only.
 `scripts/firefox-dist.mjs` runs after the build: it copies `dist/` and derives
 the Firefox manifest from the generated Chrome one. The background worker
 becomes an event page, the side panel becomes the Firefox sidebar
@@ -30,6 +32,19 @@ data-collection declaration (`none`). Firefox 140 is the floor because that
 declaration needs it. **Open workspace** opens the sidebar with
 `browser.sidebarAction.open()` (`src/platform/openWorkspace.ts`). Everything
 else uses the same `chrome.*` calls in both browsers.
+
+`pnpm dlx addons-linter apps/toolbox/dist-firefox` reports no errors and four
+accepted warnings:
+
+- `sidePanel.open` is unsupported: `openWorkspace` calls it only when
+  `chrome.sidePanel` exists, and otherwise opens the sidebar.
+- Two unsafe `innerHTML` assignments: React DOM's internal helper for
+  `dangerouslySetInnerHTML`, which Toolbox source never uses. Focus Flow's
+  build has the same two.
+- The data-collection key needs Firefox for Android 142: this applies only if
+  Android support is declared, and Toolbox is desktop-only.
+
+Review the list again if the linter output changes.
 
 The popup (`src/popup/`) and side panel (`src/sidepanel/`) are separate React
 entries that share URL/clipboard operations, components (`src/components/`), and

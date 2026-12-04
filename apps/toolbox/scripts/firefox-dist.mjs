@@ -22,6 +22,7 @@ firefox.browser_specific_settings = {
   gecko: {
     // Permanent once published on addons.mozilla.org.
     id: 'toolbox@browserbits',
+    // Desktop only: no gecko_android key, because Android has no sidebar.
     // data_collection_permissions, required for new AMO listings, needs 140.
     strict_min_version: '140.0',
     data_collection_permissions: { required: ['none'] },
