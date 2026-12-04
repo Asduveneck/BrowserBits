@@ -29,6 +29,7 @@ procedures you pull out when you need them.
 | `skills/adversarial-review.md`   | Read-only, evidence-based review of a change or integrated feature             |
 | `skills/feature-builder-spec.md` | Explicitly invoked to plan substantial work or prepare an optional swarm brief |
 | `skills/new-extension.md`        | Starting a new Chrome extension in `apps/`                                     |
+| `skills/port-to-browser.md`      | Shipping an existing app for another browser (for example Firefox)             |
 | `skills/review-manifest.md`      | Auditing a `manifest.config.ts` for correctness and minimal permissions        |
 | `skills/validate-before-done.md` | Final checklist before declaring a task complete                               |
 

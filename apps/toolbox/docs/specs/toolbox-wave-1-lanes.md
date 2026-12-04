@@ -38,6 +38,10 @@ editing this file.
   (headings, `fieldset`/`legend`, `.radio-row`, `.hint`, `.eyebrow`) are
   already styled in `src/styles/controls.css`.
 - No storage writes, no new dependencies, no new permissions, no network.
+- Toolbox ships for Chrome and Firefox 140+ from one bundle. Any `chrome.*`
+  call must exist in Firefox 140 (check MDN's compatibility table); if it does
+  not, report it to the lead instead of adding a browser check. The build
+  writes `dist-firefox/` too; it must succeed.
 - Output renders as text, never HTML. Every copy or open action is an explicit
   button press; nothing happens on input alone.
 - Markdown output reuses `formatMarkdownLink` from `src/lib/pageLink.ts`.
@@ -53,7 +57,8 @@ contract" section of apps/toolbox/docs/specs/toolbox-wave-1-lanes.md. Use
 src/tools/clean-url/ as the reference example for a tool.
 
 Do not edit: src/sidepanel/**, src/popup/**, src/components/**, src/styles/**,
-src/background/**, src/dom/**, src/tools/copy-page/**, src/tools/clean-url/**,
+src/background/**, src/dom/**, scripts/**, src/platform/tabAccess.ts,
+src/platform/openWorkspace.ts, src/tools/copy-page/**, src/tools/clean-url/**,
 existing src/lib/ files, manifest.config.ts, package.json, pnpm-lock.yaml, any
 root config, docs, or another lane's paths. Edit only the paths your lane owns. If the shared contract does not fit your
 tool, stop and report it to the lead instead of working around it.

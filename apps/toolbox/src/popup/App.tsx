@@ -5,6 +5,7 @@ import { useTheme } from '../components/useTheme'
 import { copyPage } from '../lib/clipboard'
 import { getCurrentPage } from '../lib/currentPage'
 import type { CopyFormat, CurrentPage } from '../lib/pageLink'
+import { openWorkspace } from '../platform/openWorkspace'
 import { QuickActions } from './QuickActions'
 
 export function App() {
@@ -63,7 +64,7 @@ export function App() {
   function openPanel() {
     // Call directly from the click to retain Chrome's user gesture.
     if (windowId === undefined) return
-    void chrome.sidePanel.open({ windowId }).then(
+    void openWorkspace(windowId).then(
       () => window.close(),
       () => setActionError('Could not open the side panel. Please try again.'),
     )

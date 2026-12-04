@@ -61,7 +61,11 @@ Decided; applies when clipboard history is built.
 
 ## Browser recovery: blocked on a permission brief
 
-Write one permission/privacy brief before any of these. It must cover:
+Write one permission/privacy brief before any of these. The side panel
+already requests optional `tabs` from **Follow tabs automatically**
+(`src/platform/tabAccess.ts`). The brief must decide whether these tools reuse
+that grant or ask separately, because one grant reaches every tab's title and
+URL. It must cover:
 
 - Disabled by default. Permissions are requested through
   `optional_permissions` after an explicit enable action; adding required

@@ -10,13 +10,14 @@ import './clean-url.css'
 // transform comes from src/lib/, and the shared components show the exact
 // output and perform the copy only on an explicit click.
 export function CleanUrlTool() {
-  const { page, loadError } = useCurrentPage()
+  const current = useCurrentPage()
+  const { page } = current
   const [format, setFormat] = useState<'url' | 'markdown'>('url')
   const output = page ? formatPage(page, format, true) : ''
 
   return (
     <>
-      <CurrentPageCard page={page} loadError={loadError} />
+      <CurrentPageCard current={current} />
       <fieldset>
         <legend>Copy format</legend>
         <label className="radio-row">

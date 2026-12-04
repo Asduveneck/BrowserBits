@@ -11,9 +11,25 @@ The header
 settings button offers **Day**, **Night**, and **System** appearance; the choice
 is saved and synchronized between Toolbox windows. System follows the device theme.
 
-Run `pnpm --filter toolbox build` from the repository root, then load
-`apps/toolbox/dist/` in Chrome via chrome://extensions → Developer mode →
-Load unpacked. Open an HTTP(S) page and click the Toolbox toolbar action.
+Run `pnpm --filter toolbox build` from the repository root. It writes
+`apps/toolbox/dist/` for Chrome and `apps/toolbox/dist-firefox/` for Firefox.
+In Chrome, load `dist/` via chrome://extensions → Developer mode → Load
+unpacked. In Firefox, open `about:debugging` → This Firefox → Load Temporary
+Add-on and choose `dist-firefox/manifest.json`. Open an HTTP(S) page and click
+the Toolbox toolbar action.
+
+## Firefox
+
+Toolbox supports Firefox 140 and later from the same bundle.
+`scripts/firefox-dist.mjs` runs after the build: it copies `dist/` and derives
+the Firefox manifest from the generated Chrome one. The background worker
+becomes an event page, the side panel becomes the Firefox sidebar
+(`sidebar_action`, not opened at install), `sidePanel` and
+`minimum_chrome_version` are dropped, and it adds a Gecko ID and a
+data-collection declaration (`none`). Firefox 140 is the floor because that
+declaration needs it. **Open workspace** opens the sidebar with
+`browser.sidebarAction.open()` (`src/platform/openWorkspace.ts`). Everything
+else uses the same `chrome.*` calls in both browsers.
 
 The popup (`src/popup/`) and side panel (`src/sidepanel/`) are separate React
 entries that share URL/clipboard operations, components (`src/components/`), and
@@ -56,20 +72,27 @@ This handles known URL tracking parameters; it cannot identify all tracking.
 ## Permissions
 
 `activeTab` allows `chrome.tabs.query` to read the active tab's title and URL
-after the user opens the toolbar popup. No `tabs` permission or host permissions
-are required. Clipboard writes use `navigator.clipboard.writeText` directly from
+after the user opens the toolbar popup. No host permissions are required. Clipboard writes use `navigator.clipboard.writeText` directly from
 copy-button gestures in the extension popup; no `clipboardWrite` permission is
 requested.
 
 `storage` persists the appearance preference via `chrome.storage.local`.
-`sidePanel` opens the persistent panel from **Open workspace** in the popup. The panel follows
-tab changes, but `activeTab` access is temporary: open the toolbar popup on a
-new tab to grant access before returning to the panel. No persistent host access
-is requested.
+`sidePanel` opens the persistent panel from **Open workspace** in the popup
+(Chrome only; Firefox's sidebar needs no permission).
+
+`tabs` is optional and never requested at install. The panel re-reads the
+active tab when you switch tabs, but `activeTab` access covers only tabs where
+you opened the toolbar popup. On any other tab, the panel offers **Follow tabs
+automatically**, which requests `tabs` with `chrome.permissions.request`. Your
+browser then warns that Toolbox can read your browsing history. Toolbox reads
+only the active tab's title and URL, and nothing leaves the device. **Stop
+following** removes the permission with `chrome.permissions.remove`. If you
+decline, open the popup on each tab as before. No persistent host access is
+requested.
 
 Formatting, active-tab mapping, and clipboard adapters are tested with the root
 Vitest suite. Browser loading and clipboard integration should also be checked
-with the production build in Chrome.
+with the production builds in Chrome and Firefox.
 
 Collecting page links is planned; see the roadmap in `docs/specs/`.
 

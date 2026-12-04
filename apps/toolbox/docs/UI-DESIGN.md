@@ -439,19 +439,21 @@ integration check; `selectionText` cannot reconstruct lost DOM ranges.
 
 ## Manifest and clipboard requirements
 
-Planned permissions, mapped to the roadmap. Only `activeTab`, `storage`, and
-`sidePanel` are in the manifest today.
+Planned permissions, mapped to the roadmap. Only `activeTab`, `storage`,
+`sidePanel`, and optional `tabs` are in the manifest today. The Firefox build
+drops `sidePanel` and declares `sidebar_action` instead.
 
-| Permission / entry                     | When needed                         | Justification                                             |
-| -------------------------------------- | ----------------------------------- | --------------------------------------------------------- |
-| `activeTab` (existing)                 | Shipped                             | Gesture-scoped page metadata and host access              |
-| `sidePanel`, `side_panel.default_path` | Shipped                             | Explicit workspace opening via `chrome.sidePanel.open`    |
-| `storage` (existing)                   | Shipped; session handoff in Wave 1b | `chrome.storage.local`, `session`, and change listeners   |
-| `scripting`                            | Wave 1b (drag-select links)         | Gesture-scoped DOM access via `executeScript`             |
-| Optional `bookmarks`                   | Not scheduled                       | Request on explicit confirmation, then `bookmarks.create` |
-| `contextMenus`                         | Not scheduled (Automate, later)     | `chrome.contextMenus.create` and click handling           |
-| `offscreen`, `clipboardWrite`          | Not scheduled (context-menu copy)   | Clipboard execution without a focused extension document  |
-| `options_ui`                           | Superseded                          | No options page                                           |
+| Permission / entry                     | When needed                          | Justification                                             |
+| -------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| `activeTab` (existing)                 | Shipped                              | Gesture-scoped page metadata and host access              |
+| `sidePanel`, `side_panel.default_path` | Shipped                              | Explicit workspace opening via `chrome.sidePanel.open`    |
+| `storage` (existing)                   | Shipped; session handoff in Wave 1b  | `chrome.storage.local`, `session`, and change listeners   |
+| Optional `tabs`                        | Shipped (panel follows tab switches) | Requested from **Follow tabs automatically**; removable   |
+| `scripting`                            | Wave 1b (drag-select links)          | Gesture-scoped DOM access via `executeScript`             |
+| Optional `bookmarks`                   | Not scheduled                        | Request on explicit confirmation, then `bookmarks.create` |
+| `contextMenus`                         | Not scheduled (Automate, later)      | `chrome.contextMenus.create` and click handling           |
+| `offscreen`, `clipboardWrite`          | Not scheduled (context-menu copy)    | Clipboard execution without a focused extension document  |
+| `options_ui`                           | Superseded                           | No options page                                           |
 
 The rest of this section applies when context-menu copy is scheduled.
 
@@ -467,8 +469,8 @@ the badge after a successful retry. Verify the actual clipboard method in Chrome
 offscreen documents cannot gain focus. Keep that compatibility detail isolated.
 
 Request optional bookmark access directly from the confirmation button gesture,
-before unrelated awaits; handle denial without losing results. No `tabs`,
-`windows`, clipboard-read, notifications, persistent host permissions, declarative
+before unrelated awaits; handle denial without losing results. No required
+`tabs` (it stays optional), `windows`, clipboard-read, notifications, persistent host permissions, declarative
 content scripts, or backend are needed. Creating a window does not itself need
 the `tabs` permission. Reopening a panel is not a new grant of page access:
 `activeTab` can expire on navigation, so every extraction handles rejection.

@@ -21,8 +21,9 @@ Do not claim something works unless you have actually verified it.
 ### Manifest
 
 - [ ] Inspect `dist/manifest.json` — it is valid MV3.
-- [ ] For Focus Flow, also inspect `dist-firefox/manifest.json` and run
-      `pnpm dlx addons-linter apps/focus-flow/dist-firefox` (no errors).
+- [ ] For apps that ship for Firefox (Focus Flow, Toolbox), also inspect
+      `dist-firefox/manifest.json` and run
+      `pnpm dlx addons-linter apps/<app>/dist-firefox` (no errors).
 - [ ] No unnecessary permissions are present. (See `review-manifest.md`.)
 
 ### Extension loading

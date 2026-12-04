@@ -25,7 +25,9 @@ for correctness, minimal permissions, and MV3 compliance.
 
 ### Background
 
-- [ ] Uses `service_worker`, not `scripts` (V2 style).
+- [ ] Uses `service_worker`, not `scripts` (V2 style). Exception: a derived
+      Firefox manifest uses `scripts` (an MV3 event page); see
+      `port-to-browser.md`.
 - [ ] `"type": "module"` is set if the service worker uses ESM imports.
 - [ ] The service worker does not rely on persistent in-memory state — it can
       be terminated at any time.

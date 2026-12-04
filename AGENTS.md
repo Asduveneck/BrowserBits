@@ -188,9 +188,11 @@ The playground demonstrates `chrome.scripting.executeScript` with `activeTab`:
 
 ## Browser portability
 
-Chrome is the primary target. Focus Flow also ships for Firefox 153+ from the
-same code: its build writes `dist/` for Chrome and `dist-firefox/` for Firefox
-(see `apps/focus-flow/AGENTS.md`). Do not build abstractions for hypothetical
+Chrome is the primary target. Focus Flow (Firefox 153+) and Toolbox (Firefox
+140+) also ship for Firefox from the same code: each build writes `dist/` for
+Chrome and `dist-firefox/` for Firefox (see `apps/focus-flow/AGENTS.md` and
+`apps/toolbox/README.md`). To port another app, follow
+`.ai/skills/port-to-browser.md`. Do not build abstractions for hypothetical
 support in other apps or browsers. However, avoid unnecessary architectural lock-in:
 
 - **Prefer standard WebExtension concepts** where practical (they work in Chrome).
@@ -302,7 +304,8 @@ Minimum before declaring done:
 4. Build every affected app with `pnpm --filter <app> build` — the root
    `pnpm build` command builds Playground only
 5. Inspect each affected app's `dist/manifest.json` — valid MV3, only necessary
-   permissions. For Focus Flow, also inspect `dist-firefox/manifest.json`
+   permissions. For apps that ship for Firefox (Focus Flow, Toolbox), also
+   inspect `dist-firefox/manifest.json`
 
 ---
 

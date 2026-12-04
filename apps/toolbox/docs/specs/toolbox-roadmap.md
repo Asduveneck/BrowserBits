@@ -45,6 +45,10 @@ changing the popup into a crowded settings panel.
   keep working unchanged.
 - **Clipboard:** Toolbox never reads the system clipboard. Any future history
   covers only values Toolbox wrote.
+- **Browsers:** Toolbox ships for Chrome (`dist/`) and Firefox 140+
+  (`dist-firefox/`) from one bundle, following
+  `.ai/skills/port-to-browser.md`. Every `chrome.*` call a tool makes must
+  exist in Firefox 140, or be feature-checked by the lead.
 
 ## User flows
 
@@ -67,8 +71,10 @@ changing the popup into a crowded settings panel.
   needs, as plain bounded data.
 - **Local only.** Tools work offline, send nothing off-device, and never fetch a
   link to enrich it.
-- **Permissions.** Today: `activeTab`, `storage`, `sidePanel`. Wave 1b adds
-  `scripting`. Any other permission needs a scheduled feature, an inline
+- **Permissions.** Today: `activeTab`, `storage`, `sidePanel`, and optional
+  `tabs`, which the panel requests only from **Follow tabs automatically** so it
+  can follow tab switches. Tools that list, search, or act on many tabs still
+  need the permission brief. Wave 1b adds `scripting`. Any other permission needs a scheduled feature, an inline
   manifest rationale, and a matching code call; history- and tab-related ones go
   through the permission brief in the future-tools doc. Inspect the generated
   manifest after every build.
@@ -158,8 +164,9 @@ Shared prerequisites for the Next queue, owned by the lead:
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check`
 - `pnpm --filter toolbox build`, then inspect `apps/toolbox/dist/manifest.json`
-  for MV3 validity and least-privilege permissions.
-- Manually load the production build in Chrome and verify popup and side-panel
+  and `dist-firefox/manifest.json` for MV3 validity and least-privilege
+  permissions, and run `pnpm dlx addons-linter apps/toolbox/dist-firefox`.
+- Manually load the production builds in Chrome and Firefox and verify popup and side-panel
   flows, copy and open confirmations, extraction limits, and API-dependent
   behavior.
 
@@ -224,10 +231,19 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
       **Title + URL** format to Copy page link (normalized title, newline, URL).
 - [x] Confirm the Wave 1 conventions in the lane file: no storage writes, no new
       dependencies, no edits outside owned paths.
+- [x] Panel tab following: optional `tabs` permission behind **Follow tabs
+      automatically** in the page card, plus **Stop following**
+      (`src/platform/tabAccess.ts`).
+- [x] Firefox port: `scripts/firefox-dist.mjs` writes `dist-firefox/`, and
+      **Open workspace** opens the Firefox sidebar
+      (`src/platform/openWorkspace.ts`). Added
+      `.ai/skills/port-to-browser.md`.
 - [ ] Validate: `pnpm typecheck`, `pnpm lint`, `pnpm test`,
       `pnpm format:check`, `pnpm --filter toolbox build`; inspect
-      `dist/manifest.json` (permissions unchanged); manually check both surfaces
-      in Chrome. Commit, then create worktrees.
+      `dist/manifest.json` (only optional `tabs` added) and
+      `dist-firefox/manifest.json`; run
+      `pnpm dlx addons-linter apps/toolbox/dist-firefox`; manually check both
+      surfaces in Chrome and Firefox. Commit, then create worktrees.
 
 ### Drag-links spikes (alongside Wave 0)
 

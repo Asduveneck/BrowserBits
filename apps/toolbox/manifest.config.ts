@@ -27,4 +27,9 @@ export default defineManifest({
   // storage — chrome.storage.local persists the appearance preference.
   // sidePanel — chrome.sidePanel.open opens the persistent utility panel.
   permissions: ['activeTab', 'storage', 'sidePanel'],
+  // tabs (optional) — requested only from the panel's "Follow tabs
+  // automatically" button (chrome.permissions.request) so chrome.tabs.query can
+  // read the active tab's title and URL after every tab switch. Removable from
+  // the panel with chrome.permissions.remove.
+  optional_permissions: ['tabs'],
 })

@@ -99,9 +99,14 @@ as a temporary add-on from `about:debugging` in Firefox. See
 
 ## Running Toolbox
 
-Run `pnpm --filter toolbox build` and load `apps/toolbox/dist/` as an unpacked
-extension. Open the toolbar popup on a web page to copy its exact URL or a
-Markdown link. See [Toolbox documentation](apps/toolbox/README.md) for permissions
+```bash
+pnpm --filter toolbox build
+# Output: apps/toolbox/dist/ (Chrome) and apps/toolbox/dist-firefox/ (Firefox)
+```
+
+Load `dist/` as an unpacked extension in Chrome, or `dist-firefox/manifest.json`
+as a temporary add-on from `about:debugging` in Firefox. Open the toolbar popup
+on a web page to copy its exact URL or a Markdown link. See [Toolbox documentation](apps/toolbox/README.md) for permissions
 and behavior.
 
 ## Running Attention Guard

@@ -13,7 +13,8 @@ const formats: { value: CopyFormat; label: string; hint: string; button: string 
 ]
 
 export function CopyPageTool() {
-  const { page, loadError } = useCurrentPage()
+  const current = useCurrentPage()
+  const { page } = current
   const [format, setFormat] = useState<CopyFormat>('url')
   const [removeTracking, setRemoveTracking] = useState(false)
   const output = page ? formatPage(page, format, removeTracking) : ''
@@ -21,7 +22,7 @@ export function CopyPageTool() {
 
   return (
     <>
-      <CurrentPageCard page={page} loadError={loadError} />
+      <CurrentPageCard current={current} />
       <fieldset>
         <legend>Copy format</legend>
         {formats.map((option) => (
