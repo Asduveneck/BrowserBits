@@ -164,6 +164,22 @@ record results here and revise this contract before the build starts:
    self-contained copy and accept that unit tests cover the duplicate.
 4. **Storage budget.** Confirm the worker rejects records over 2 MB and that a
    failed write leaves the previous collection intact.
+5. **Firefox parity.** Toolbox also ships for desktop Firefox 140+ from the same
+   bundle (an event page instead of a service worker, and the sidebar instead
+   of the side panel). Repeat spikes 1–4 in Firefox, and also check:
+   - whether `runtime.MessageSender` provides `documentId`. If it does not,
+     identify the source document by tab ID, frame ID, URL, and a per-injection
+     nonce passed through `executeScript` args;
+   - that the popup click can open the sidebar and inject the picker in the
+     same gesture (`sidebarAction.open()` must be called first, before any
+     `await`);
+   - how long the `activeTab` grant lasts in Firefox, which decides whether
+     **Select again** from the sidebar works without reopening the popup;
+   - the `storage.session` quota, and that the injected file loads from
+     `dist-firefox/`.
+
+   Record any difference in the contract; keep browser-specific code in
+   `src/platform/`, as `openWorkspace.ts` does.
 
 Also accept only trusted pointer and key events (`event.isTrusted`) so page
 scripts cannot drive the picker with synthetic input.
@@ -228,7 +244,8 @@ does not grant access. Restricted pages must fail with useful feedback.
 Chrome documents [gesture-scoped activeTab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab),
 [isolated-world script injection and its permissions](https://developer.chrome.com/docs/extensions/reference/api/scripting),
 and [session storage and its default content-script restriction](https://developer.chrome.com/docs/extensions/reference/api/storage).
-Check production behavior on the app's Chrome 127 minimum before shipping.
+Check production behavior on the app's Chrome 127 and desktop Firefox 140
+minimums before shipping.
 
 ## Delivery and acceptance
 

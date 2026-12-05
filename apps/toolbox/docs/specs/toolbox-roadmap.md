@@ -282,11 +282,13 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
 
 - [ ] Merge lanes in order A, B, D, C, then 1b. Add one `tools.ts` entry per
       tool and resolve conflicts.
-- [ ] Run the full validation. The generated manifest's only new permission is
-      `scripting`, from Wave 1b.
-- [ ] Manually check every tool in a production build: both themes, 320px panel
-      width, keyboard use, exact clipboard output, the open-tabs confirmation
-      count, and drag-links' manual checklist.
+- [ ] Run the full validation, including
+      `pnpm dlx addons-linter apps/toolbox/dist-firefox`. In both
+      `dist/manifest.json` and `dist-firefox/manifest.json`, the only new
+      permission is `scripting`, from Wave 1b.
+- [ ] Manually check every tool in the Chrome and Firefox production builds:
+      both themes, 320px panel width, keyboard use, exact clipboard output, the
+      open-tabs confirmation count, and drag-links' manual checklist.
 - [ ] Run `.ai/skills/adversarial-review.md` against the integrated diff and
       classify each finding as fixed, accepted, or rejected.
 

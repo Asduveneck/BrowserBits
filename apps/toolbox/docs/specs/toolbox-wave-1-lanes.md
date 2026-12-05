@@ -87,9 +87,10 @@ Owns: `src/tools/json/**`, `src/lib/json.ts`, `src/lib/json.test.ts`.
   position, the line and column. No output and no Copy button.
 - Empty input shows a neutral prompt, not an error.
 - Number literals are reproduced exactly. `12345678901234567890` and `1.0e3`
-  must not become `12345678901234567000` and `1000`. Chrome 114+ and Node 22
-  support `JSON.parse` reviver source text (`context.source`) with
-  `JSON.rawJSON`; a token-based re-indenter is also acceptable. Declare any
+  must not become `12345678901234567000` and `1000`. Chrome 114+, Firefox
+  135+, and Node 22 support `JSON.parse` reviver source text
+  (`context.source`) with `JSON.rawJSON`; confirm Firefox on MDN against
+  Toolbox's Firefox 140 floor. A token-based re-indenter is also acceptable. Declare any
   missing TypeScript types locally in `lib/json.ts`.
 - Duplicate keys: report how your implementation handles them (`JSON.parse`
   keeps the last one). A warning is welcome but not required.
