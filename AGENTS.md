@@ -29,7 +29,8 @@ BrowserBits/
 ├── apps/               # Independently installable Chrome extensions
 │   ├── attention-guard/ # Configurable attention-management and blocking extension
 │   ├── focus-flow/     # Focus timer, task manager, and session-aware blocking
-│   └── playground/     # Proof-of-concept extension (popup + background + scripting)
+│   ├── playground/     # Proof-of-concept extension (popup + background + scripting)
+│   └── toolbox/        # Browser tools extension
 ├── packages/           # Shared libraries consumed by apps
 │   ├── blocker-dnr/    # declarativeNetRequest adapter for blocker-core rule templates
 │   ├── blocker-core/   # Browser-independent URL blocking policy engine
@@ -187,9 +188,11 @@ The playground demonstrates `chrome.scripting.executeScript` with `activeTab`:
 
 ## Browser portability
 
-Chrome is the primary target. Focus Flow also ships for Firefox 153+ from the
-same code: its build writes `dist/` for Chrome and `dist-firefox/` for Firefox
-(see `apps/focus-flow/AGENTS.md`). Do not build abstractions for hypothetical
+Chrome is the primary target. Focus Flow (Firefox 153+) and Toolbox (desktop
+Firefox 140+) also ship for Firefox from the same code: each build writes `dist/` for
+Chrome and `dist-firefox/` for Firefox (see `apps/focus-flow/AGENTS.md` and
+`apps/toolbox/README.md`). To port another app, follow
+`.ai/skills/port-to-browser.md`. Do not build abstractions for hypothetical
 support in other apps or browsers. However, avoid unnecessary architectural lock-in:
 
 - **Prefer standard WebExtension concepts** where practical (they work in Chrome).
@@ -301,7 +304,8 @@ Minimum before declaring done:
 4. Build every affected app with `pnpm --filter <app> build` — the root
    `pnpm build` command builds Playground only
 5. Inspect each affected app's `dist/manifest.json` — valid MV3, only necessary
-   permissions. For Focus Flow, also inspect `dist-firefox/manifest.json`
+   permissions. For apps that ship for Firefox (Focus Flow, Toolbox), also
+   inspect `dist-firefox/manifest.json`
 
 ---
 
@@ -319,3 +323,8 @@ When you introduce or change an architectural convention:
 Read the nearest nested `AGENTS.md` before changing an app that has one. Focus
 Flow's persistence, blocking, session-counting, manifest, and exception invariants
 live in `apps/focus-flow/AGENTS.md` and apply to all work under that directory.
+
+Toolbox’s popup is a lightweight quick-action launcher; detailed controls and
+previews belong in its side-panel workspace. Read
+`apps/toolbox/docs/UI-DESIGN.md` for the current surface contract. Its future
+proposals are not requirements to scaffold unused infrastructure.

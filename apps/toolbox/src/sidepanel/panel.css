@@ -1,0 +1,45 @@
+/* Side-panel layout: full panel width and the grouped tool palette. */
+body {
+  width: 100%;
+}
+.palette {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.palette-groups,
+.palette-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.palette-tools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.palette-group,
+.palette-tool {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.palette-group:hover,
+.palette-tool:hover {
+  background: var(--hover);
+}
+.palette-group[aria-pressed='true'] {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-text);
+}
+.palette-tool {
+  color: var(--muted);
+}
+.palette-tool[aria-pressed='true'] {
+  border-color: var(--muted);
+  color: var(--text);
+}

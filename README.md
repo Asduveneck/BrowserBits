@@ -13,8 +13,8 @@ BrowserBits/
 ├── apps/
 │   ├── attention-guard/  # Scheduled and Deep Work website blocking
 │   ├── focus-flow/       # Focus timer, tasks, and session-aware blocking
-│   ├── playground/       # Proof-of-concept extension (popup + background + scripting)
-│   └── toolbox/          # Work in progress for browser utilities (on another branch)
+│   ├── toolbox/          # Current page URL and Markdown copy actions
+│   └── playground/       # Proof-of-concept extension (popup + background + scripting)
 ├── packages/
 │   ├── blocker-dnr/      # declarativeNetRequest adapter for blocker-core
 │   ├── blocker-core/     # Browser-independent blocking policy engine
@@ -96,6 +96,18 @@ Load `dist/` as an unpacked extension in Chrome, or `dist-firefox/manifest.json`
 as a temporary add-on from `about:debugging` in Firefox. See
 `apps/focus-flow/README.md` for features, permissions, and privacy, and
 `apps/focus-flow/RELEASING.md` for store releases.
+
+## Running Toolbox
+
+```bash
+pnpm --filter toolbox build
+# Output: apps/toolbox/dist/ (Chrome) and apps/toolbox/dist-firefox/ (Firefox)
+```
+
+Load `dist/` as an unpacked extension in Chrome, or `dist-firefox/manifest.json`
+as a temporary add-on from `about:debugging` in Firefox. Open the toolbar popup
+on a web page to copy its exact URL or a Markdown link. See [Toolbox documentation](apps/toolbox/README.md) for permissions
+and behavior.
 
 ## Running Attention Guard
 

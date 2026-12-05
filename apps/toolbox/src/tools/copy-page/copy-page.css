@@ -1,0 +1,22 @@
+.copy-page-hint {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: auto;
+}
+.copy-page-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 17px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  cursor: pointer;
+}
+.copy-page-toggle small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 5px;
+}
