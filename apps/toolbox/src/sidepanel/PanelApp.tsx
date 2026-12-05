@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { SurfaceHeader } from '../components/SurfaceHeader'
+import { useCurrentPage } from '../components/useCurrentPage'
 import { useTheme } from '../components/useTheme'
 import { toolGroups, tools, type Tool, type ToolGroup } from './tools'
 
@@ -9,6 +10,8 @@ const groups = toolGroups.filter((group) => tools.some((tool) => tool.group === 
 export function PanelApp() {
   const [settings, setSettings] = useState(false)
   const { theme, changeTheme, themeError } = useTheme()
+  // One owner for the active-tab state and its listeners, shared by all tools.
+  const current = useCurrentPage()
   const [activeId, setActiveId] = useState(tools[0].id)
   // The tool last chosen in each group, so returning to a group restores it.
   const [lastInGroup, setLastInGroup] = useState<Partial<Record<ToolGroup, string>>>({})
@@ -71,7 +74,7 @@ export function PanelApp() {
           <section key={id} hidden={id !== active.id} aria-labelledby={`tool-${id}-title`}>
             <h2 id={`tool-${id}-title`}>{label}</h2>
             <p className="description">{description}</p>
-            <View />
+            <View current={current} />
           </section>
         ))}
       </div>

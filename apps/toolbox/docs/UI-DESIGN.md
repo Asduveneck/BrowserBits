@@ -27,7 +27,9 @@ roadmap's phases.
   grouped: tabs for non-empty palette groups (Capture, Transform, Navigate, …),
   then the tools in the selected group. Tool views stay mounted while hidden,
   so switching tools or opening settings never discards their state.
-  Current URL tools follow the active tab; any future extracted result list must
+  Current URL tools follow the active tab: `PanelApp` calls `useCurrentPage()`
+  once and passes it to every tool view as `current`, so mounted tools share
+  one set of tab and permission listeners. Any future extracted result list must
   retain explicit source attribution rather than silently changing with tabs.
 - **Appearance:** the gear in either surface exposes Day / Night / System.
   Only this preference is currently persisted, independently of Focus Flow.

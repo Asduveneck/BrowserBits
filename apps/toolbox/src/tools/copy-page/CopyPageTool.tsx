@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
 import { CurrentPageCard } from '../../components/CurrentPageCard'
 import { OutputPreview } from '../../components/OutputPreview'
-import { useCurrentPage } from '../../components/useCurrentPage'
 import { formatPage, type CopyFormat } from '../../lib/pageLink'
+import type { ToolProps } from '../../sidepanel/tools'
 import './copy-page.css'
 
 const formats: { value: CopyFormat; label: string; hint: string; button: string }[] = [
@@ -12,8 +12,7 @@ const formats: { value: CopyFormat; label: string; hint: string; button: string 
   { value: 'title-url', label: 'Title + URL', hint: 'Two lines', button: 'Copy title + URL' },
 ]
 
-export function CopyPageTool() {
-  const current = useCurrentPage()
+export function CopyPageTool({ current }: ToolProps) {
   const { page } = current
   const [format, setFormat] = useState<CopyFormat>('url')
   const [removeTracking, setRemoveTracking] = useState(false)

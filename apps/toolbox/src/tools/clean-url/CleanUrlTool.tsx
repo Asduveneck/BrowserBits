@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { CopyButton } from '../../components/CopyButton'
 import { CurrentPageCard } from '../../components/CurrentPageCard'
 import { OutputPreview } from '../../components/OutputPreview'
-import { useCurrentPage } from '../../components/useCurrentPage'
 import { formatPage } from '../../lib/pageLink'
+import type { ToolProps } from '../../sidepanel/tools'
 import './clean-url.css'
 
 // Reference tool for Wave 1 lanes: state lives in the component, the pure
 // transform comes from src/lib/, and the shared components show the exact
 // output and perform the copy only on an explicit click.
-export function CleanUrlTool() {
-  const current = useCurrentPage()
+export function CleanUrlTool({ current }: ToolProps) {
   const { page } = current
   const [format, setFormat] = useState<'url' | 'markdown'>('url')
   const output = page ? formatPage(page, format, true) : ''

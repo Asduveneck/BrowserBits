@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { CurrentPageState } from '../components/useCurrentPage'
 import { CleanUrlTool } from '../tools/clean-url/CleanUrlTool'
 import { CopyPageTool } from '../tools/copy-page/CopyPageTool'
 
@@ -14,12 +15,16 @@ export const toolGroups = [
 
 export type ToolGroup = (typeof toolGroups)[number]
 
+// The panel reads the active tab once and hands it to every tool, so mounted
+// tools share one set of tab listeners. Tools that do not need it ignore it.
+export type ToolProps = { current: CurrentPageState }
+
 export type Tool = {
   id: string
   group: ToolGroup
   label: string
   description: string
-  View: ComponentType
+  View: ComponentType<ToolProps>
 }
 
 // The side panel's tools, in display order within each group. Hand-written on
