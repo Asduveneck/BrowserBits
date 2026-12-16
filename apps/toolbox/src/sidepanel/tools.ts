@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { CurrentPageState } from '../components/useCurrentPage'
 import { CleanUrlTool } from '../tools/clean-url/CleanUrlTool'
 import { CopyPageTool } from '../tools/copy-page/CopyPageTool'
+import { EncodeTool } from '../tools/encode/EncodeTool'
 import { JsonTool } from '../tools/json/JsonTool'
 import { TimestampTool } from '../tools/timestamp/TimestampTool'
 
@@ -59,5 +60,12 @@ export const tools: Tool[] = [
     label: 'Timestamp converter',
     description: 'Convert Unix timestamps and ISO dates between formats.',
     View: TimestampTool,
+  },
+  {
+    id: 'encode',
+    group: 'Transform',
+    label: 'Encode / decode',
+    description: 'URL-encode or Base64-encode text, and decode it back.',
+    View: EncodeTool,
   },
 ]
