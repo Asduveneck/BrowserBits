@@ -3,6 +3,7 @@ import type { CurrentPageState } from '../components/useCurrentPage'
 import { CleanUrlTool } from '../tools/clean-url/CleanUrlTool'
 import { CopyPageTool } from '../tools/copy-page/CopyPageTool'
 import { JsonTool } from '../tools/json/JsonTool'
+import { TimestampTool } from '../tools/timestamp/TimestampTool'
 
 // Palette group order. The panel shows a tab only for groups with a tool.
 export const toolGroups = [
@@ -51,5 +52,12 @@ export const tools: Tool[] = [
     label: 'JSON formatter',
     description: 'Format, minify, or validate JSON without changing its values.',
     View: JsonTool,
+  },
+  {
+    id: 'timestamp',
+    group: 'Transform',
+    label: 'Timestamp converter',
+    description: 'Convert Unix timestamps and ISO dates between formats.',
+    View: TimestampTool,
   },
 ]

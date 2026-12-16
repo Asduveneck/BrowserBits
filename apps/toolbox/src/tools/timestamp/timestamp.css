@@ -1,0 +1,23 @@
+.timestamp-now {
+  min-height: 36px;
+  padding: 0 16px;
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.timestamp-now:hover {
+  background: var(--hover);
+}
+.timestamp-row {
+  margin: 0 0 16px;
+}
+.timestamp-value {
+  display: block;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}

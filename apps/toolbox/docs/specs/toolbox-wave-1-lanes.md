@@ -135,6 +135,13 @@ Owns: `src/tools/timestamp/**`, `src/lib/timestamp.ts`, `src/lib/timestamp.test.
   override it.
 - Do not parse other date formats: `Date.parse` behavior for non-ISO strings is
   implementation-defined. Reject them with an example of accepted input.
+- An ISO value with no `Z` or offset (including date-only) is read as local
+  time by default. Show a **Local time (zone) / UTC** choice whenever the input
+  has no zone. Fractions finer than milliseconds are truncated.
+- A local time skipped by a clock change (spring forward) is read with the
+  offset from before the change, so 02:30 becomes 03:30, as JavaScript's
+  `Date` does. A local time that happens twice (fall back) is read as the
+  earlier instant. Show a note in either case.
 - Output rows, each with its own Copy button: ISO 8601 UTC, local date-time
   with the time zone name (`Intl.DateTimeFormat`), Unix seconds, Unix
   milliseconds, and a relative description (“3 days ago”, via
@@ -146,7 +153,8 @@ deterministic. Never read the clock or the system zone inside `lib/`.
 
 **Acceptance (unit-tested):** seconds and milliseconds detection at the
 boundary; override; negative and decimal values; ISO with `Z`, with an offset,
-and date-only; invalid strings; out-of-range values; relative text for past and
+and date-only; zone-less input read as local and as UTC; skipped and repeated
+local times; invalid strings; out-of-range values; relative text for past and
 future.
 
 ## Lane C — Bulk URLs, then Open multiple URLs
