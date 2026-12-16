@@ -1,0 +1,38 @@
+.open-urls-counts {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0 0 12px;
+}
+.open-urls-dialog {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  width: min(280px, calc(100vw - 32px));
+}
+.open-urls-dialog::backdrop {
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+.open-urls-dialog h3 {
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+.open-urls-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.open-urls-actions button {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.open-urls-actions button.open-urls-confirm {
+  background: var(--button);
+  color: var(--button-text);
+  border-color: transparent;
+}

@@ -1,6 +1,6 @@
 # Toolbox Wave 1 lanes
 
-Status: draft — valid once Wave 0 is committed  
+Status: active — checked against Wave 0 and the Firefox port at `49eb1a8`  
 Apps: Toolbox  
 Packages: none  
 Parent: [toolbox-roadmap.md](toolbox-roadmap.md)
@@ -13,10 +13,17 @@ editing this file.
 
 ## Shared contract (from Wave 0)
 
-- A tool is `src/tools/<id>/<Name>Tool.tsx` exporting a named component with no
-  props. The lead adds it to `src/sidepanel/tools.ts` during integration. The
-  panel renders the tool's heading and description from that entry, so the
-  component renders only its controls and output.
+Paths are relative to `apps/toolbox/`.
+
+- A tool is `src/tools/<id>/<Name>Tool.tsx` exporting a named component. The
+  panel renders every tool as `View: ComponentType<ToolProps>` and passes
+  `current` (the active tab). Wave 1 tools do not use the page, so declare the
+  component with no parameters (`export function JsonTool()`); that is
+  assignable to `ComponentType<ToolProps>`. The lead adds it to
+  `src/sidepanel/tools.ts` during integration. The panel renders the tool's
+  heading and description from that entry, so the component renders only its
+  controls and output. Every tool stays mounted while hidden, so its state
+  survives switching tools.
 - Use the shared components; do not copy or restyle them:
   `InputArea` (enforces the 1,000,000-character cap), `OutputPreview`,
   `CopyButton`, `StatusMessage`, all from `src/components/`:
@@ -33,15 +40,24 @@ editing this file.
   `*.test.ts`. The Vitest environment is Node; do not add DOM test tooling.
 - Tool CSS lives in `src/tools/<id>/<id>.css`, prefixes its classes with the
   tool id, and takes every color from the custom properties in
-  `src/styles/tokens.css` (no literal colors). Spacing uses 4/8/12/16/24px
-  literals. It must work in both themes at 320px width. Shared controls
-  (headings, `fieldset`/`legend`, `.radio-row`, `.hint`, `.eyebrow`) are
-  already styled in `src/styles/controls.css`.
+  `src/styles/tokens.css` (no literal colors). The tokens are `--bg`, `--text`,
+  `--muted`, `--border`, `--surface`, `--hover`, `--button`, `--button-text`,
+  and `--error`; there is no success or focus token (success text uses
+  `StatusMessage`, focus rings come from `controls.css`). Spacing uses
+  4/8/12/16/24px literals. It must work in both themes at 320px width. Shared
+  controls (headings, `fieldset`/`legend`, `.radio-row`, `.hint`, `.eyebrow`,
+  `.primary`, `.input-area`, `.output-preview`) are already styled in
+  `src/styles/controls.css`; `<dialog>` and secondary buttons are not.
 - No storage writes, no new dependencies, no new permissions, no network.
-- Toolbox ships for Chrome and desktop Firefox 140+ from one bundle. Any `chrome.*`
-  call must exist in Firefox 140 (check MDN's compatibility table); if it does
-  not, report it to the lead instead of adding a browser check. The build
-  writes `dist-firefox/` too; it must succeed.
+- Toolbox ships for Chrome and desktop Firefox 140+ from one bundle. In
+  Firefox the panel is the sidebar, so every tool also runs there. Any
+  `chrome.*` call must exist in Firefox 140 (check MDN's compatibility table);
+  if it does not, report it to the lead instead of adding a browser check. Use
+  the promise form of `chrome.*` calls, as `src/lib/currentPage.ts` does; both
+  browsers support it in MV3. Web platform features (`JSON.parse` source text,
+  `Intl`, `<dialog>`) must also exist in Firefox 140 and Chrome 127. The build
+  writes `dist-firefox/` too; it must succeed, and neither generated manifest
+  may change.
 - Output renders as text, never HTML. Every copy or open action is an explicit
   button press; nothing happens on input alone.
 - Markdown output reuses `formatMarkdownLink` from `src/lib/pageLink.ts`.
@@ -60,15 +76,17 @@ Do not edit: src/sidepanel/**, src/popup/**, src/components/**, src/styles/**,
 src/background/**, src/dom/**, scripts/**, src/platform/tabAccess.ts,
 src/platform/openWorkspace.ts, src/tools/copy-page/**, src/tools/clean-url/**,
 existing src/lib/ files, manifest.config.ts, package.json, pnpm-lock.yaml, any
-root config, docs, or another lane's paths. Edit only the paths your lane owns. If the shared contract does not fit your
-tool, stop and report it to the lead instead of working around it.
+root config, docs, or another lane's paths. Edit only the paths your lane owns.
+If the shared contract does not fit your tool, stop and report it to the lead
+instead of working around it.
 
 Do not register your tool in the panel; the lead does that during integration.
 Do not commit unless the lead says so. Do not bump versions.
 
 Verification: pnpm typecheck, pnpm lint, pnpm test, pnpm format:check,
-pnpm --filter toolbox build. You cannot load Chrome: list the manual checks you
-could not perform.
+pnpm --filter toolbox build (it writes dist/ for Chrome and dist-firefox/ for
+Firefox). Confirm neither generated manifest.json changed. You cannot load
+Chrome or Firefox: list the manual checks you could not perform in each.
 
 Report: summary, changed paths, verification results, unverified browser
 checks, risks, and open questions.
@@ -87,10 +105,11 @@ Owns: `src/tools/json/**`, `src/lib/json.ts`, `src/lib/json.test.ts`.
   position, the line and column. No output and no Copy button.
 - Empty input shows a neutral prompt, not an error.
 - Number literals are reproduced exactly. `12345678901234567890` and `1.0e3`
-  must not become `12345678901234567000` and `1000`. Chrome 114+ and Node 22
-  support `JSON.parse` reviver source text (`context.source`) with
-  `JSON.rawJSON`; a token-based re-indenter is also acceptable. Declare any
-  missing TypeScript types locally in `lib/json.ts`.
+  must not become `12345678901234567000` and `1000`. Chrome 114+, Firefox
+  135+, and Node 22 support `JSON.parse` reviver source text
+  (`context.source`) with `JSON.rawJSON`, so both Toolbox floors (Chrome 127,
+  Firefox 140) have it. A token-based re-indenter is also acceptable. Declare
+  any missing TypeScript types locally in `lib/json.ts`.
 - Duplicate keys: report how your implementation handles them (`JSON.parse`
   keeps the last one). A warning is welcome but not required.
 
@@ -116,6 +135,13 @@ Owns: `src/tools/timestamp/**`, `src/lib/timestamp.ts`, `src/lib/timestamp.test.
   override it.
 - Do not parse other date formats: `Date.parse` behavior for non-ISO strings is
   implementation-defined. Reject them with an example of accepted input.
+- An ISO value with no `Z` or offset (including date-only) is read as local
+  time by default. Show a **Local time (zone) / UTC** choice whenever the input
+  has no zone. Fractions finer than milliseconds are truncated.
+- A local time skipped by a clock change (spring forward) is read with the
+  offset from before the change, so 02:30 becomes 03:30, as JavaScript's
+  `Date` does. A local time that happens twice (fall back) is read as the
+  earlier instant. Show a note in either case.
 - Output rows, each with its own Copy button: ISO 8601 UTC, local date-time
   with the time zone name (`Intl.DateTimeFormat`), Unix seconds, Unix
   milliseconds, and a relative description (“3 days ago”, via
@@ -127,7 +153,8 @@ deterministic. Never read the clock or the system zone inside `lib/`.
 
 **Acceptance (unit-tested):** seconds and milliseconds detection at the
 boundary; override; negative and decimal values; ISO with `Z`, with an offset,
-and date-only; invalid strings; out-of-range values; relative text for past and
+and date-only; zone-less input read as local and as UTC; skipped and repeated
+local times; invalid strings; out-of-range values; relative text for past and
 future.
 
 ## Lane C — Bulk URLs, then Open multiple URLs
@@ -159,13 +186,20 @@ Build Bulk URLs first; Open multiple reuses its parser.
 
 **Open multiple URLs tool**
 
-- Same input and parser. Show the list that will open.
-- The button reads **Open N tabs**. It opens a native `<dialog>`: “Open N tabs in
-  a new window?” with Cancel and an explicit confirm label. The count matches
-  exactly what will open.
+- Same input and parser, always deduplicated. (UI-DESIGN's preserved duplicate
+  occurrences belong to the later link-extraction workspace, not this tool.)
+  Show the list that will open.
+- The button reads **Open N tabs**. It opens a native `<dialog>` with
+  `showModal()`: “Open N tabs in a new window?” with Cancel and an explicit
+  confirm label. The count matches exactly what will open. Escape and Cancel
+  open nothing. Style the dialog and its `::backdrop` in `open-urls.css` with
+  tokens only (for example, a `--bg` dialog with a `--border` outline and a
+  translucent backdrop via `color-mix()` on a token).
 - Allow at most 50 tabs; above that, disable the button and say why.
-- `src/platform/openTabs.ts` calls `chrome.windows.create({ url: urls })`. This
-  needs no permission; the generated manifest must not change. Report failures
+- `src/platform/openTabs.ts` calls `chrome.windows.create({ url: urls })` and
+  returns its promise. This needs no permission in either browser (Firefox
+  supports a URL array; it rejects privileged schemes, which the parser
+  already excludes); neither generated manifest may change. Report failures
   and keep the input.
 
 **Acceptance (unit-tested):** mixed separators; Markdown and autolink
@@ -209,5 +243,10 @@ Base64 characters; invalid UTF-8; malformed `%` sequences; reserved characters
 - Manual checks per tool: both themes, 320px width, keyboard-only use, exact
   clipboard output, and the 1,000,000-character rejection. For lane C, also
   check the confirmation count and that Cancel opens nothing.
-- Confirm `dist/manifest.json` permissions are unchanged until Wave 1b adds
-  `scripting`.
+- Confirm `dist/manifest.json` and `dist-firefox/manifest.json` are unchanged
+  until Wave 1b adds `scripting`, and that
+  `pnpm dlx addons-linter apps/toolbox/dist-firefox` reports no errors and only
+  the warnings accepted in the Toolbox README.
+- Lane branches are `toolbox/wave1-<lane>-<id>` from `toolbox/mvp`, in
+  worktrees in a sibling directory outside the repo (`../BrowserBits-wave1/`),
+  so root lint and format runs do not scan them.

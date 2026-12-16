@@ -175,11 +175,14 @@ Shared prerequisites for the Next queue, owned by the lead:
 
 - **Manual verification bottleneck.** Agents cannot load Chrome, so the lead's
   manual production-build check is sequential.
-- **Drag-links spikes may change its contract** (mutation policy, focus
-  handoff, injected-code sharing, storage budget). Wave 1b starts only after
-  DRAG-LINKS-MVP.md records the results.
-- **CRXJS beta** may not emit a loadable injected bundle; the spike decides
-  whether the picker's geometry code is shared or duplicated.
+- **Drag-links spikes** ran on 2026-12-06; DRAG-LINKS-MVP.md records the
+  results and the revised contract (release revalidation instead of
+  cancel-on-mutation, geometry measured at pointer-down). Its remaining
+  unverified items are Wave 1b manual checks.
+- **CRXJS beta** (resolved by spike 3): its dynamic-script output is unusable
+  for the picker (IIFE fails the build; the loader exposes web-accessible
+  resources to every site). The picker is injected as a self-contained function
+  with its own geometry copy; `src/lib/linkSelection.ts` holds the tested copy.
 
 ## Execution plan
 
@@ -248,10 +251,10 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
 
 ### Drag-links spikes (alongside Wave 0)
 
-- [ ] Run the four feasibility spikes in
+- [x] Run the five feasibility spikes in
       [DRAG-LINKS-MVP.md](../DRAG-LINKS-MVP.md): mutation policy, focus
-      handoff, injected-code sharing, storage budget.
-- [ ] Record results in DRAG-LINKS-MVP.md and revise its contract before Wave 1b.
+      handoff, injected-code sharing, storage budget, Firefox parity.
+- [x] Record results in DRAG-LINKS-MVP.md and revise its contract before Wave 1b.
 
 ### Wave 1: four parallel lanes
 
@@ -282,11 +285,14 @@ this wave, not reusable skills, so they live beside this roadmap rather than in
 
 - [ ] Merge lanes in order A, B, D, C, then 1b. Add one `tools.ts` entry per
       tool and resolve conflicts.
-- [ ] Run the full validation. The generated manifest's only new permission is
-      `scripting`, from Wave 1b.
-- [ ] Manually check every tool in a production build: both themes, 320px panel
-      width, keyboard use, exact clipboard output, the open-tabs confirmation
-      count, and drag-links' manual checklist.
+- [ ] Run the full validation, including
+      `pnpm dlx addons-linter apps/toolbox/dist-firefox`. In both
+      `dist/manifest.json` and `dist-firefox/manifest.json`, the only new
+      permission is `scripting`, from Wave 1b, and neither has
+      `web_accessible_resources`.
+- [ ] Manually check every tool in the Chrome and Firefox production builds:
+      both themes, 320px panel width, keyboard use, exact clipboard output, the
+      open-tabs confirmation count, and drag-links' manual checklist.
 - [ ] Run `.ai/skills/adversarial-review.md` against the integrated diff and
       classify each finding as fixed, accepted, or rejected.
 
